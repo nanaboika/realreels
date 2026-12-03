@@ -1116,14 +1116,142 @@
     // --- МГНОВЕННОЕ АВТОСОХРАНЕНИЕ ПРОЕКТА И ПОСТОЯННЫХ ШАБЛОНОВ СТИЛЯ ---
     const STUDIO_STORAGE_KEY = "reels_uniquifier_studio_v1";
     const STYLE_PRESETS_STORAGE_KEY = "reels_uniquifier_style_presets_v1";
+    const MEDIA_DB_NAME = "reels_uniquifier_media_db_v1";
+    const MEDIA_STORE_NAME = "media_blobs";
     let isStudioBooted = false;
     let statusResetTimer = null;
+
+    function openMediaDB() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === "undefined") {
+          reject(new Error("IndexedDB unavailable"));
+          return;
+        }
+        const req = indexedDB.open(MEDIA_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) {
+            db.createObjectStore(MEDIA_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveMediaBlobToDB(key, value) {
+      try {
+        const db = await openMediaDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
+          tx.objectStore(MEDIA_STORE_NAME).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function loadMediaBlobFromDB(key) {
+      try {
+        const db = await openMediaDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(MEDIA_STORE_NAME, "readonly");
+          const req = tx.objectStore(MEDIA_STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function clearAllMediaFromDB() {
+      try {
+        const db = await openMediaDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
+          tx.objectStore(MEDIA_STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    }
+
+    async function persistGeneratedFilesToDB() {
+      try {
+        const serialized = state.generatedFiles.map(f => ({
+          hookIdx: f.hookIdx,
+          hookText: f.hookText,
+          copyIdx: f.copyIdx,
+          hashId: f.hashId,
+          fileName: f.fileName,
+          mimeType: f.mimeType || (f.blob && f.blob.type) || "video/mp4",
+          blob: f.blob
+        }));
+        await saveMediaBlobToDB("generated_files", serialized);
+      } catch (_) {}
+    }
+
+    async function saveSingleGeneratedFile(fileObj, blob) {
+      const mimeType = blob.type || (fileObj.fileName.endsWith(".mp4") ? "video/mp4" : "video/webm");
+      const url = URL.createObjectURL(blob);
+      const entry = {
+        ...fileObj,
+        mimeType,
+        blob,
+        url
+      };
+      state.generatedFiles.push(entry);
+      await persistGeneratedFilesToDB();
+      return entry;
+    }
+
+    async function downloadOrSaveToGallery(fileItem) {
+      const mimeType = fileItem.mimeType || (fileItem.blob && fileItem.blob.type) || (fileItem.fileName.endsWith(".mp4") ? "video/mp4" : "video/webm");
+      let blob = fileItem.blob;
+      if (!blob && fileItem.url) {
+        try {
+          const resp = await fetch(fileItem.url);
+          blob = await resp.blob();
+        } catch (_) {}
+      }
+
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+
+      if (isMobile && blob && typeof File !== "undefined" && navigator.share) {
+        try {
+          const videoFile = new File([blob], fileItem.fileName, { type: mimeType });
+          if (!navigator.canShare || navigator.canShare({ files: [videoFile] })) {
+            await navigator.share({
+              files: [videoFile],
+              title: fileItem.fileName
+            });
+            showToast("Выберите «Сохранить видео» в меню телефона", "success");
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      const href = blob ? URL.createObjectURL(blob) : fileItem.url;
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = fileItem.fileName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        if (blob) URL.revokeObjectURL(href);
+      }, 1500);
+      showToast(`Файл ${fileItem.fileName} сохраняется`, "success");
+    }
 
     function loadStylePresets() {
       try {
         const raw = localStorage.getItem(STYLE_PRESETS_STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
+        const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch (_) {
         return [];
@@ -1865,18 +1993,17 @@
             if (liveThumb && thumbUrl) liveThumb.src = thumbUrl;
           } catch (_) {}
 
-          const { url, ext } = await renderSingleClip(variant, bp);
+          const { blob, ext } = await renderSingleClip(variant, bp);
           if (state.cancelRenderRequested) break;
 
           const fileName = `hook_${String(hIdx + 1).padStart(2, "0")}_copy_${String(cIdx + 1).padStart(2, "0")}_${bp.hashId.toLowerCase()}.${ext}`;
-          state.generatedFiles.push({
+          await saveSingleGeneratedFile({
             hookIdx: hIdx,
             hookText: variant.text,
             copyIdx: cIdx,
             hashId: bp.hashId,
-            fileName,
-            url
-          });
+            fileName
+          }, blob);
 
           completed++;
           if (liveCounter) liveCounter.textContent = `${completed} / ${totalJobs}`;
@@ -1944,17 +2071,23 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             ${files.map(f => `
-              <a href="${f.url}" download="${f.fileName}" class="flex items-center justify-between gap-2 bg-white hover:bg-[#0071E3]/[0.05] border border-black/[0.06] hover:border-[#0071E3] rounded-[10px] px-2.5 py-1.5 text-[11.5px] transition">
+              <button type="button" data-save-file="${escapeHtml(f.fileName)}" class="flex items-center justify-between gap-2 bg-white hover:bg-[#0071E3]/[0.05] active:scale-[0.99] border border-black/[0.06] hover:border-[#0071E3] rounded-[10px] px-2.5 py-2 text-[11.5px] transition text-left">
                 <span class="font-mono text-[#1D1D1F] truncate">${escapeHtml(f.fileName)}</span>
-                <span class="font-semibold text-[#0071E3] shrink-0">Скачать</span>
-              </a>
+                <span class="font-semibold text-[#0071E3] shrink-0">В галерею</span>
+              </button>
             `).join("")}
           </div>
         </div>
       `).join("");
+
+      listEl.querySelectorAll("button[data-save-file]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = state.generatedFiles.find(f => f.fileName === btn.dataset.saveFile);
+          if (item) downloadOrSaveToGallery(item);
+        });
+      });
     }
 
-    // --- РЕНДЕР СПИСКА ХУКОВ И СИНХРОНИЗАЦИЯ UI ---
     function renderHooksList() {
       const container = document.getElementById("hooks-list-container");
       if (!container) return;
@@ -1983,7 +2116,7 @@
             </span>
             ${v.overlays.length > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#34C759]/15 text-[#248A3D] text-[10px] font-semibold shrink-0 tabular-nums">+${v.overlays.length}</span>` : ""}
             ${state.variants.length > 1 ? `
-              <button type="button" data-del-hook="${idx}" class="sm:opacity-0 sm:group-hover:opacity-100 w-6 h-6 rounded-full hover:bg-[#FF3B30]/10 text-[#86868B] hover:text-[#FF3B30] flex items-center justify-center text-[11px] transition shrink-0" title="Удалить вариант">
+              <button type="button" data-del-hook="${idx}" class="opacity-70 sm:opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full hover:bg-[#FF3B30]/10 text-[#86868B] hover:text-[#FF3B30] flex items-center justify-center text-[11px] transition shrink-0" title="Удалить вариант">
                 ✕
               </button>
             ` : ""}
@@ -2406,11 +2539,27 @@
         persistStudioState();
       });
 
-      const handleVideoFile = (file) => {
-        if (!file) return;
-        const url = URL.createObjectURL(file);
+      document.getElementById("timeline-scrubber").addEventListener("input", (e) => {
+        const val = parseFloat(e.target.value) || 0;
+        state.currentTime = val;
+        if (!state.isDemoMode && sourceVideo.readyState >= 2) {
+          sourceVideo.currentTime = val;
+        }
+      });
+
+      const loadVideoBlobIntoStudio = (blobOrFile, fileName, shouldSaveToDB = true) => {
+        if (!blobOrFile) return;
+        const url = URL.createObjectURL(blobOrFile);
         sourceVideo.src = url;
         sourceVideo.load();
+
+        if (shouldSaveToDB) {
+          saveMediaBlobToDB("source_video", {
+            name: fileName || blobOrFile.name || "video.mp4",
+            type: blobOrFile.type || "video/mp4",
+            blob: blobOrFile
+          });
+        }
 
         let initialized = false;
         const onVideoReady = () => {
@@ -2425,12 +2574,14 @@
           const vw = sourceVideo.videoWidth || 1080;
           const vh = sourceVideo.videoHeight || 1920;
           document.getElementById("source-meta-pill").textContent = `${vw}×${vh} • ${state.videoDuration.toFixed(1)}с`;
-          document.getElementById("video-file-title").textContent = file.name;
+          document.getElementById("video-file-title").textContent = fileName || blobOrFile.name || "Загруженное видео";
           document.getElementById("btn-reset-demo").classList.remove("hidden");
           if (state.isPlaying) {
             sourceVideo.play().catch(() => {});
           }
-          showToast("Видео загружено в студию", "success");
+          if (shouldSaveToDB) {
+            showToast("Видео загружено и сохранено в студии", "success");
+          }
         };
 
         sourceVideo.onloadeddata = onVideoReady;
@@ -2438,6 +2589,35 @@
         sourceVideo.onerror = () => {
           showToast("Формат видео не поддерживается браузером (используйте MP4 H.264)", "error");
         };
+      };
+
+      const handleVideoFile = (file) => {
+        if (!file) return;
+        loadVideoBlobIntoStudio(file, file.name, true);
+      };
+
+      window.__restoreSavedMediaFromDB = async () => {
+        const savedSource = await loadMediaBlobFromDB("source_video");
+        if (savedSource && savedSource.blob) {
+          loadVideoBlobIntoStudio(savedSource.blob, savedSource.name, false);
+        }
+
+        const savedGenerated = await loadMediaBlobFromDB("generated_files");
+        if (Array.isArray(savedGenerated) && savedGenerated.length > 0) {
+          state.generatedFiles = savedGenerated
+            .filter(item => item && item.blob)
+            .map(item => ({
+              hookIdx: item.hookIdx,
+              hookText: item.hookText,
+              copyIdx: item.copyIdx,
+              hashId: item.hashId,
+              fileName: item.fileName,
+              mimeType: item.mimeType || item.blob.type || "video/mp4",
+              blob: item.blob,
+              url: URL.createObjectURL(item.blob)
+            }));
+          renderGeneratedFilesList();
+        }
       };
 
       document.getElementById("video-file-input").addEventListener("change", (e) => {
@@ -2461,6 +2641,7 @@
         state.isDemoMode = true;
         state.videoDuration = 8.0;
         state.currentTime = 0;
+        saveMediaBlobToDB("source_video", null);
         sourceVideo.pause();
         sourceVideo.removeAttribute("src");
         sourceVideo.load();
@@ -2477,14 +2658,6 @@
         if (!state.isDemoMode) {
           if (state.isPlaying) sourceVideo.play().catch(() => {});
           else sourceVideo.pause();
-        }
-      });
-
-      document.getElementById("timeline-scrubber").addEventListener("input", (e) => {
-        const val = parseFloat(e.target.value) || 0;
-        state.currentTime = val;
-        if (!state.isDemoMode && sourceVideo.readyState >= 2) {
-          sourceVideo.currentTime = val;
         }
       });
 
@@ -2512,13 +2685,12 @@
       const startDragAt = (clientX, clientY, isTouch = false) => {
         const pos = getCanvasPct(clientX, clientY);
         const v = getActiveVariant();
-        const padX = isTouch ? 9 : 5;
-        const padY = isTouch ? 9 : 5;
+        const hitPad = isTouch ? 15 : 10;
 
         for (let i = v.overlays.length - 1; i >= 0; i--) {
           const ov = v.overlays[i];
           if (state.currentTime < ov.start || state.currentTime > ov.end) continue;
-          if (Math.abs(pos.x - ov.x) < 12 + padX && Math.abs(pos.y - ov.y) < 10 + padY) {
+          if (Math.abs(pos.x - ov.x) < hitPad && Math.abs(pos.y - ov.y) < hitPad) {
             state.draggingTarget = { kind: "overlay", idx: i };
             return true;
           }
@@ -2526,9 +2698,10 @@
 
         if (state.lastHookBounds) {
           const b = state.lastHookBounds;
+          const pad = isTouch ? 8 : 4;
           if (
-            Math.abs(pos.x - b.xPct) <= b.wPct / 2 + padX &&
-            Math.abs(pos.y - b.yPct) <= b.hPct / 2 + padY
+            Math.abs(pos.x - b.xPct) <= b.wPct / 2 + pad &&
+            Math.abs(pos.y - b.yPct) <= b.hPct / 2 + pad
           ) {
             state.draggingTarget = { kind: "hook" };
             return true;
@@ -2558,7 +2731,7 @@
       previewCanvas.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "touch") return;
         if (startDragAt(e.clientX, e.clientY, false)) {
-          try { previewCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+          previewCanvas.setPointerCapture(e.pointerId);
         }
       });
 
@@ -2617,10 +2790,10 @@
           });
         }
       });
-
-      document.getElementById("btn-reset-project").addEventListener("click", () => {
+      document.getElementById("btn-reset-project").addEventListener("click", async () => {
         isStudioBooted = false;
         localStorage.removeItem(STUDIO_STORAGE_KEY);
+        await clearAllMediaFromDB();
         window.location.reload();
       });
 
@@ -2646,7 +2819,7 @@
         saveStylePresets(presets);
         nameInput.value = "";
         renderStylePresetsList();
-        showToast(`Шаблон «${presetName}» сохранён`, "success");
+        showToast(`Стиль «${presetName}» сохранён`, "success");
       });
 
       document.getElementById("btn-start-batch-top").addEventListener("click", startBatchRender);
@@ -2655,16 +2828,30 @@
         state.cancelRenderRequested = true;
       });
 
-      document.getElementById("btn-download-all").addEventListener("click", () => {
+      document.getElementById("btn-download-all").addEventListener("click", async () => {
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+        if (isMobile && navigator.share && state.generatedFiles.length > 0) {
+          try {
+            const filesToShare = state.generatedFiles
+              .filter(f => f.blob)
+              .map(f => new File([f.blob], f.fileName, { type: f.mimeType || "video/mp4" }));
+            if (filesToShare.length > 0 && (!navigator.canShare || navigator.canShare({ files: filesToShare }))) {
+              await navigator.share({
+                files: filesToShare,
+                title: `Trial Reels (${filesToShare.length} видео)`
+              });
+              showToast("Нажмите «Сохранить видео» в меню телефона", "success");
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+
         state.generatedFiles.forEach((f, idx) => {
           setTimeout(() => {
-            const a = document.createElement("a");
-            a.href = f.url;
-            a.download = f.fileName;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-          }, idx * 260);
+            downloadOrSaveToGallery(f);
+          }, idx * 320);
         });
       });
 
@@ -2799,7 +2986,7 @@
     }
 
     // --- СТАРТ СТУДИИ ---
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", async () => {
       const wasRestored = restoreStudioState();
       isStudioBooted = true;
       renderStylePresetsList();
@@ -2808,8 +2995,11 @@
       updateUniquenessScore();
       initEventListeners();
       syncAllUIWithActiveVariant();
-      if (wasRestored) {
-        showToast("Восстановлен ваш последний проект", "info");
+      if (typeof window.__restoreSavedMediaFromDB === "function") {
+        await window.__restoreSavedMediaFromDB();
+      }
+      if (wasRestored || state.generatedFiles.length > 0 || !state.isDemoMode) {
+        showToast("Восстановлен проект, видео и готовые ролики", "info");
       }
       requestAnimationFrame(previewLoop);
     });
