@@ -1,0 +1,3559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HookLab" />
+  <meta name="theme-color" content="#EBF2FA" />
+  <title>HookLab — Уникализатор Рилс</title>
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="512x512" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bad+Script&family=Caveat:wght@700&family=Comfortaa:wght@600;700&family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Dela+Gothic+One&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Lobster&family=Manrope:wght@500;700;800&family=Montserrat:wght@700;800&family=Oswald:wght@600;700&family=Pacifico&family=Playfair+Display:ital,wght@0,700;1,700&family=Press+Start+2P&family=Rubik+Mono+One&family=Unbounded:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-studio: #EBF2FA;
+      --surface: #F7FAFF;
+      --surface-subtle: #E7F0FA;
+      --border-hairline: rgba(15, 35, 65, 0.10);
+      --text-primary: #161B26;
+      --text-secondary: #5C6D82;
+      --accent-blue: #0071E3;
+      --accent-blue-hover: #0077ED;
+      --accent-green: #28A745;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #E5EFFB 0%, #EDF3FC 48%, #E7EFFA 100%);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .studio-header {
+      position: -webkit-sticky;
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      background: rgba(235, 242, 250, 0.86);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border-hairline);
+      z-index: 45;
+      touch-action: manipulation;
+    }
+
+    .studio-header button {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .studio-card {
+      background: var(--surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      box-shadow: 0 4px 18px rgba(24, 58, 104, 0.05), 0 1px 3px rgba(24, 58, 104, 0.03);
+    }
+
+    .segmented-control {
+      background: #DFECFA;
+      padding: 3px;
+      border-radius: 12px;
+      display: inline-flex;
+      gap: 2px;
+      border: 1px solid rgba(15, 35, 65, 0.06);
+    }
+
+    .segmented-btn {
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.18s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    .segmented-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented-btn.active {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(15, 35, 65, 0.10);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: #D4E3F5;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 35, 65, 0.14);
+      box-shadow: 0 2px 6px rgba(15, 35, 65, 0.18);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ios-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD9EC;
+      transition: 0.2s ease;
+      border-radius: 999px;
+    }
+
+    .ios-slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #FFFFFF;
+      transition: 0.2s ease;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(15, 35, 65, 0.18);
+    }
+
+    .ios-switch input:checked + .ios-slider {
+      background-color: var(--accent-green);
+    }
+
+    .ios-switch input:checked + .ios-slider:before {
+      transform: translateX(18px);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(22, 27, 38, 0.16);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(22, 27, 38, 0.28);
+    }
+
+    .iphone-chassis {
+      width: 100%;
+      max-width: 318px;
+      aspect-ratio: 9 / 19.2;
+      background: #161B26;
+      border-radius: 44px;
+      padding: 10px;
+      box-shadow:
+        0 24px 48px -12px rgba(22, 46, 84, 0.22),
+        0 0 0 1px rgba(15, 35, 65, 0.14),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+      position: relative;
+    }
+
+    .iphone-screen {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      border-radius: 35px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84px;
+      height: 22px;
+      background: #000000;
+      border-radius: 999px;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    @keyframes miniGallerySlide {
+      0% {
+        transform: translateX(0%);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .mini-gallery-track {
+      display: flex;
+      gap: 4px;
+      width: max-content;
+      animation: miniGallerySlide 4.2s linear infinite;
+    }
+
+    .group:hover .mini-gallery-track {
+      animation-duration: 2.1s;
+    }
+
+    .trim-handle {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ЭКРАН ВХОДА ПО ЛИЦЕНЗИОННОМУ КЛЮЧУ (PAYWALL) -->
+  <div id="access-gate-overlay" class="fixed inset-0 z-50 bg-[#E5EFFB]/95 backdrop-blur-xl flex items-start sm:items-center justify-center p-4 overflow-y-auto" style="padding-top: max(16px, env(safe-area-inset-top, 16px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));">
+    <div class="w-full max-w-[465px] bg-[#F7FAFF] border border-black/[0.1] rounded-[28px] p-6 sm:p-7 shadow-2xl space-y-5 my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-[15px] bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0071E3] text-white flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <path d="M10 8.5l5.5 3.5-5.5 3.5v-7z" fill="currentColor" stroke="none"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-[20px] font-bold tracking-[-0.02em] text-[#161B26]">HookLab PRO</h2>
+              <span class="px-2 py-0.5 rounded-full bg-[#0071E3]/12 text-[#0071E3] text-[11px] font-bold">PRO</span>
+            </div>
+            <p class="text-[12.5px] text-[#5C6D82]">Конвейер вирусных Reels из одного исходника</p>
+          </div>
+        </div>
+        <button id="btn-close-access-gate" type="button" class="hidden w-8 h-8 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] flex items-center justify-center text-[#5C6D82] hover:text-[#161B26] shrink-0" title="Закрыть">
+          ✕
+        </button>
+      </div>
+
+      <p class="text-[13px] text-[#161B26]/90 leading-relaxed">
+        Превращайте один ролик в десятки уникальных видео для охватов и тестов без ручного монтажа:
+      </p>
+
+      <div class="bg-[#E7F0FA] border border-black/[0.06] rounded-[18px] p-4 space-y-2.5 text-[12.5px] text-[#161B26]">
+        <div class="flex items-start gap-2.5">
+          <span class="w-4 h-4 mt-0.5 rounded-full bg-[#28A745]/15 text-[#1E7E34] flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+          <span><strong>Неограниченное количество хуков</strong> и мгновенный импорт цепляющих заголовков из ИИ</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-4 h-4 mt-0.5 rounded-full bg-[#28A745]/15 text-[#1E7E34] flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+          <span><strong>До 10 уникальных видео на один хук</strong> — масштабируйте охваты из одного исходника</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-4 h-4 mt-0.5 rounded-full bg-[#28A745]/15 text-[#1E7E34] flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+          <span><strong>6 слоёв уникализации видео</strong> для защиты от склейки дублей алгоритмами</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-4 h-4 mt-0.5 rounded-full bg-[#28A745]/15 text-[#1E7E34] flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+          <span><strong>16 стильных шрифтов</strong>, подложки, стикеры и сохранение своих шаблонов</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-4 h-4 mt-0.5 rounded-full bg-[#28A745]/15 text-[#1E7E34] flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+          <span><strong>Экспорт без водяного знака и потери качества</strong> — чёткая картинка 1 в 1</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <label for="access-key-input" class="block text-[12px] font-semibold text-[#161B26]">У вас уже есть ключ доступа? Введите его ниже:</label>
+        <input
+          id="access-key-input"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="Например: HL-PRO-2026"
+          class="w-full bg-white border border-black/[0.12] focus:border-[#0071E3] rounded-[14px] px-4 py-3 text-[14px] font-mono font-semibold uppercase tracking-wider text-[#161B26] outline-none transition"
+        />
+        <p id="access-key-error" class="hidden text-[12px] font-medium text-[#FF3B30]"></p>
+
+        <button id="btn-activate-key" type="button" class="w-full py-3 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.99] text-white text-[14px] font-semibold transition shadow-sm">
+          Активировать тариф PRO
+        </button>
+      </div>
+
+      <div class="pt-2.5 border-t border-black/[0.07] space-y-2">
+        <a id="btn-buy-access-link" href="https://t.me/" target="_blank" rel="noopener" class="block w-full text-center px-4 py-2.5 rounded-full bg-[#161B26] hover:bg-[#2A3346] text-white text-[13px] font-semibold transition">
+          Купить тариф PRO →
+        </a>
+        <button id="btn-enter-demo-mode" type="button" class="w-full text-center px-3.5 py-2 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] text-[#161B26] text-[12px] font-medium transition">
+          Попробовать 1 генерацию бесплатно
+        </button>
+        <p class="text-center text-[11px] text-[#5C6D82]">
+          В бесплатном тесте доступна 1 генерация для проверки результата; скачивание файлов открывается на тарифе PRO
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВЕРХНЯЯ НАВИГАЦИОННАЯ ПАНЕЛЬ -->
+  <header class="studio-header">
+    <div class="max-w-[1380px] mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+      <div class="flex items-center justify-between gap-2.5 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-[11px] bg-[#161B26] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <path d="M10 8.5l5.5 3.5-5.5 3.5v-7z" fill="currentColor" stroke="none"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-[14px] sm:text-[15px] font-semibold tracking-[-0.01em] text-[#161B26] truncate">HookLab</h1>
+              <button id="btn-license-status-badge" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#28A745]/15 text-[#1E7E34] border border-[#28A745]/25 hover:opacity-85 transition" title="Управление доступом">
+                <span>PRO</span>
+              </button>
+            </div>
+            <p class="text-[12px] text-[#5C6D82] hidden xl:block truncate">Генератор уникальных версий с индивидуальными хуками и защитой от склейки дублей</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:hidden shrink-0">
+          <button id="btn-open-ai-modal-mobile" type="button" class="px-2.5 py-1.5 rounded-full bg-[#F7FAFF] active:bg-[#E7F0FA] border border-black/[0.12] text-[12px] font-semibold text-[#161B26] transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            <span>AI</span>
+          </button>
+
+          <button id="btn-start-batch-top-mobile" type="button" class="px-3 py-1.5 rounded-full bg-[#0071E3] active:bg-[#0077ED] text-white text-[12px] font-semibold transition shadow-xs tabular-nums">
+            <span>Создать <span id="top-count-label-mobile">25</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2.5 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E7F0FA] border border-black/[0.06] text-[12px] tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-[#28A745]"></span>
+          <span id="header-formula-pill" class="font-medium text-[#161B26]">5 хуков × 5 копий = 25 видео</span>
+        </div>
+
+        <button id="btn-open-ai-modal" type="button" class="px-3.5 py-2 rounded-full bg-[#F7FAFF] hover:bg-[#E7F0FA] active:scale-[0.99] border border-black/[0.1] text-[13px] font-medium text-[#161B26] transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          <span>Импорт AI-сценария</span>
+        </button>
+
+        <button id="btn-start-batch-top" type="button" class="px-4 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white text-[13px] font-medium transition shadow-xs flex items-center gap-1.5 tabular-nums">
+          <span>Сгенерировать <span id="top-count-label">25</span> видео</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНОЕ РАБОЧЕЕ ПРОСТРАНСТВО -->
+  <main class="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+
+    <!-- ЛЕВАЯ КОЛОНКА -->
+    <div class="lg:col-span-7 space-y-5">
+
+      <!-- КАРТОЧКА 1: ИСХОДНОЕ ВИДЕО -->
+      <section class="studio-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-[#E7F0FA] border border-black/[0.07] text-[12px] font-semibold text-[#161B26] flex items-center justify-center tabular-nums">1</span>
+            <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#161B26]">Загрузите исходное видео</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="source-meta-pill" class="px-2.5 py-1 rounded-full bg-[#E7F0FA] text-[11px] font-medium text-[#5C6D82] tabular-nums">
+              Демо-поток • 1080×1920 • 8.0с
+            </span>
+            <button id="btn-reset-demo" type="button" class="hidden text-[12px] font-medium text-[#0071E3] hover:underline">
+              Вернуть демо
+            </button>
+          </div>
+        </div>
+
+        <label id="video-dropzone" for="video-file-input" class="group block cursor-pointer rounded-[16px] border border-dashed border-[#162C4B]/20 hover:border-[#0071E3] bg-[#E7F0FA]/70 hover:bg-[#0071E3]/[0.04] transition p-3.5 sm:p-4">
+          <input id="video-file-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
+          <div class="flex items-center gap-3.5">
+            <div class="relative w-12 h-14 rounded-[12px] bg-[#161B26] border border-black/[0.1] shadow-xs overflow-hidden shrink-0 group-hover:scale-[1.03] transition">
+              <div class="mini-gallery-track h-full py-1 px-0.5 items-center">
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#1</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#8B5CF6] to-[#5B21B6] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#2</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#06B6D4] to-[#0E7490] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#3</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#10B981] to-[#047857] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#4</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#F59E0B] to-[#B45309] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#5</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#3B82F6] to-[#1D4ED8] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#1</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#8B5CF6] to-[#5B21B6] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#2</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#06B6D4] to-[#0E7490] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#3</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#10B981] to-[#047857] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#4</div>
+                <div class="w-6 h-11 rounded-[5px] bg-gradient-to-b from-[#F59E0B] to-[#B45309] shrink-0 flex items-end justify-center pb-0.5 text-[7px] font-bold text-white/90 tabular-nums">#5</div>
+              </div>
+              <div class="absolute inset-0 bg-[#161B26]/45 backdrop-blur-[1px] flex items-center justify-center text-white">
+                <svg class="w-5 h-5 drop-shadow" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="video-file-title" class="text-[13.5px] sm:text-[14px] font-medium text-[#161B26] truncate">
+                Загрузите видео
+              </p>
+              <p id="video-file-subtitle" class="text-[12px] text-[#5C6D82] mt-0.5">
+                MP4, MOV или WebM • Вертикальный формат 9:16
+              </p>
+            </div>
+            <span class="px-3 py-1.5 rounded-full bg-white border border-black/[0.08] text-[12px] font-medium text-[#161B26] shrink-0 group-hover:border-[#0071E3] transition">
+              Выбрать
+            </span>
+          </div>
+        </label>
+      </section>
+
+      <!-- КАРТОЧКА 2: МЕНЕДЖЕР ХУКОВ И ВАРИАНТОВ -->
+      <section class="studio-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-[#E7F0FA] border border-black/[0.07] text-[12px] font-semibold text-[#161B26] flex items-center justify-center tabular-nums">2</span>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#161B26]">Напишите или вставьте хуки</h2>
+                <span id="hooks-limit-pill" class="px-2 py-0.5 rounded-full bg-[#E7F0FA] border border-black/[0.06] text-[11px] font-semibold text-[#5C6D82] tabular-nums">
+                  0 / 30 макс. за раз
+                </span>
+              </div>
+              <p class="text-[12px] text-[#5C6D82]">Максимум 30 хуков за один раз • каждый размножается до 10 уникальных копий</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-bulk" type="button" class="px-3 py-1.5 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] text-[12px] font-medium text-[#161B26] transition">
+              Вставить списком
+            </button>
+            <button id="btn-add-hook" type="button" class="px-3 py-1.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition flex items-center gap-1">
+              <span>+ Добавить хук</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="import-status-banner" class="hidden items-center justify-between gap-2 px-3.5 py-2 rounded-[12px] bg-[#28A745]/10 border border-[#28A745]/25 text-[12px] text-[#161B26]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-[#28A745] shrink-0"></span>
+            <span id="import-status-text" class="font-medium truncate">Сценарий импортирован</span>
+          </div>
+          <button id="btn-dismiss-import-banner" type="button" class="text-[11px] text-[#5C6D82] hover:text-[#161B26] shrink-0">Скрыть</button>
+        </div>
+
+        <div id="bulk-paste-box" class="hidden bg-[#E7F0FA] border border-black/[0.07] rounded-[16px] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[12px] font-medium text-[#161B26]">Вставьте хуки построчно (максимум 30 хуков за один раз)</span>
+            <button id="btn-close-bulk" type="button" class="text-[12px] text-[#5C6D82] hover:text-[#161B26] shrink-0">Закрыть</button>
+          </div>
+          <textarea id="bulk-hooks-textarea" rows="4" placeholder="Почему 90% рилсов не набирают и 500 просмотров&#10;3 ошибки в первых двух секундах видео&#10;Секретный приём удержания, о котором молчат..." class="w-full bg-white border border-black/[0.1] rounded-[12px] p-3 text-[13px] text-[#161B26] outline-none focus:border-[#0071E3] resize-none"></textarea>
+          <div class="flex justify-end gap-2">
+            <button id="btn-apply-bulk-append" type="button" class="px-3 py-1.5 rounded-full bg-white border border-black/[0.1] text-[12px] font-medium text-[#161B26] hover:bg-[#E7F0FA] transition">
+              Добавить к текущим
+            </button>
+            <button id="btn-apply-bulk-replace" type="button" class="px-3.5 py-1.5 rounded-full bg-[#0071E3] text-white text-[12px] font-medium hover:bg-[#0077ED] transition">
+              Заменить список
+            </button>
+          </div>
+        </div>
+
+        <div id="hooks-list-container" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
+      </section>
+
+      <!-- КАРТОЧКА 3: СТУДИЯ ОФОРМЛЕНИЯ АКТИВНОГО ХУКА -->
+      <section class="studio-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.06]">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-[#E7F0FA] border border-black/[0.07] text-[12px] font-semibold text-[#161B26] flex items-center justify-center tabular-nums">3</span>
+            <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#161B26]">Выберите стиль оформления</h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-prev-hook" type="button" class="w-7 h-7 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] flex items-center justify-center text-[#161B26] transition" title="Предыдущий хук">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+            </button>
+            <span id="active-variant-badge" class="px-3 py-1 rounded-full bg-[#161B26] text-white text-[12px] font-semibold tabular-nums">
+              Вариант #1 из 5
+            </span>
+            <button id="btn-next-hook" type="button" class="w-7 h-7 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] flex items-center justify-center text-[#161B26] transition" title="Следующий хук">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+
+          <div class="segmented-control flex-wrap">
+            <button type="button" data-tab="style" class="tab-btn segmented-btn active px-3.5 py-1.5">Текст и стиль</button>
+            <button type="button" data-tab="overlays" class="tab-btn segmented-btn px-3.5 py-1.5">
+              Стикеры (<span id="tab-overlays-count" class="tabular-nums">0</span>)
+            </button>
+            <button type="button" data-tab="subtitles" class="tab-btn segmented-btn px-3.5 py-1.5">Ручные субтитры</button>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 1: ТЕКСТ, ШРИФТ, ПОДЛОЖКА, ПОЗИЦИЯ И ШАБЛОНЫ ОФОРМЛЕНИЯ -->
+        <div id="panel-style" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="active-hook-text" class="text-[12px] font-medium text-[#5C6D82]">Текст заголовка для этого варианта</label>
+              <button id="btn-apply-style-all" type="button" class="text-[12px] font-medium text-[#0071E3] hover:underline">
+                Применить стиль ко всем хукам
+              </button>
+            </div>
+            <textarea id="active-hook-text" rows="2" class="w-full bg-[#E7F0FA]/75 focus:bg-white border border-black/[0.08] focus:border-[#0071E3] rounded-[14px] px-3.5 py-2.5 text-[14px] font-medium text-[#161B26] outline-none transition resize-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-[#E7F0FA] rounded-[14px] p-3 border border-black/[0.05]">
+              <label for="hook-font-select" class="block text-[11px] font-medium text-[#5C6D82] mb-1.5">Шрифт заголовка (16 стильных шрифтов)</label>
+              <select id="hook-font-select" class="w-full bg-white border border-black/[0.08] rounded-[10px] px-3 py-2 text-[13px] font-medium text-[#161B26] outline-none focus:border-[#0071E3]">
+                <option value="Inter">Inter (Чистый студийный)</option>
+                <option value="Manrope">Manrope (Мягкий современный)</option>
+                <option value="Montserrat">Montserrat (Жирный акцент)</option>
+                <option value="Comfortaa">Comfortaa (Округлый дружелюбный)</option>
+                <option value="Unbounded">Unbounded (Широкий трендовый)</option>
+                <option value="Dela Gothic One">Dela Gothic One (Супермассивный)</option>
+                <option value="Oswald">Oswald (Высокий журнальный)</option>
+                <option value="Rubik Mono One">Rubik Mono One (Ударный блочный)</option>
+                <option value="Playfair Display">Playfair Display (Редакционный)</option>
+                <option value="Cormorant Garamond">Cormorant Garamond (Элегантный)</option>
+                <option value="Lobster">Lobster (Декоративный)</option>
+                <option value="Caveat">Caveat (Рукописный маркер)</option>
+                <option value="Bad Script">Bad Script (Живой рукописный)</option>
+                <option value="Pacifico">Pacifico (Плавный каллиграфический)</option>
+                <option value="JetBrains Mono">JetBrains Mono (Техно / Код)</option>
+                <option value="Press Start 2P">Press Start 2P (Пиксельный)</option>
+              </select>
+            </div>
+
+            <div class="bg-[#E7F0FA] rounded-[14px] p-3 border border-black/[0.05] flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="hook-size-slider" class="text-[11px] font-medium text-[#5C6D82]">Размер шрифта</label>
+                <span id="hook-size-val" class="text-[12px] font-semibold text-[#161B26] tabular-nums">42 px</span>
+              </div>
+              <input id="hook-size-slider" type="range" min="26" max="64" value="42" class="w-full my-auto" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-[#E7F0FA] rounded-[14px] p-3 border border-black/[0.05] space-y-2">
+              <span class="block text-[11px] font-medium text-[#5C6D82]">Цвет текста</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-text-color="#161B26" class="text-swatch w-7 h-7 rounded-full bg-[#161B26] border-2 border-white shadow-xs transition hover:scale-105" title="Графитовый"></button>
+                <button type="button" data-text-color="#FFFFFF" class="text-swatch w-7 h-7 rounded-full bg-white border border-black/20 shadow-xs transition hover:scale-105" title="Белый"></button>
+                <button type="button" data-text-color="#FFD60A" class="text-swatch w-7 h-7 rounded-full bg-[#FFD60A] border-2 border-white shadow-xs transition hover:scale-105" title="Жёлтый"></button>
+                <button type="button" data-text-color="#FF3B30" class="text-swatch w-7 h-7 rounded-full bg-[#FF3B30] border-2 border-white shadow-xs transition hover:scale-105" title="Красный"></button>
+                <button type="button" data-text-color="#0071E3" class="text-swatch w-7 h-7 rounded-full bg-[#0071E3] border-2 border-white shadow-xs transition hover:scale-105" title="Синий"></button>
+                <label class="ml-auto flex items-center gap-1 text-[11px] font-medium text-[#5C6D82] cursor-pointer">
+                  <span>Свой</span>
+                  <input id="hook-text-color-picker" type="color" value="#161B26" class="w-6 h-6 rounded-full border-0 bg-transparent cursor-pointer" />
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-[#E7F0FA] rounded-[14px] p-3 border border-black/[0.05] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-[#5C6D82]">Подложка под текстом</span>
+                <label class="ios-switch scale-90 origin-right">
+                  <input id="hook-bg-toggle" type="checkbox" checked />
+                  <span class="ios-slider"></span>
+                </label>
+              </div>
+
+              <div id="hook-bg-controls" class="flex items-center gap-2 pt-0.5">
+                <button type="button" data-bg-color="#FFFFFF" class="bg-swatch w-6 h-6 rounded-full bg-white border border-black/20 shadow-2xs" title="Белая плашка"></button>
+                <button type="button" data-bg-color="#161B26" class="bg-swatch w-6 h-6 rounded-full bg-[#161B26] border border-white shadow-2xs" title="Тёмная плашка"></button>
+                <button type="button" data-bg-color="#FFD60A" class="bg-swatch w-6 h-6 rounded-full bg-[#FFD60A] border border-white shadow-2xs" title="Жёлтая плашка"></button>
+                <button type="button" data-bg-color="#FF3B30" class="bg-swatch w-6 h-6 rounded-full bg-[#FF3B30] border border-white shadow-2xs" title="Красная плашка"></button>
+                <input id="hook-bg-color-picker" type="color" value="#FFFFFF" class="w-6 h-6 rounded-full border-0 bg-transparent cursor-pointer" title="Выбрать цвет плашки" />
+                <div class="flex-1 flex items-center gap-1.5 pl-1">
+                  <input id="hook-bg-opacity" type="range" min="20" max="100" value="94" class="w-full" title="Непрозрачность подложки" />
+                  <span id="hook-bg-opacity-val" class="text-[11px] font-medium text-[#5C6D82] tabular-nums w-8 text-right">94%</span>
+                </div>
+              </div>
+              <p id="hook-no-bg-hint" class="hidden text-[11px] text-[#5C6D82]">Режим без плашки: чистый текст с мягкой контрастной тенью</p>
+            </div>
+          </div>
+
+          <div class="bg-[#E7F0FA] rounded-[14px] p-3 border border-black/[0.05] flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="text-[12px] font-medium text-[#161B26]">Расположение:</span>
+              <div class="inline-flex bg-white p-0.5 rounded-[10px] border border-black/[0.06]">
+                <button type="button" data-pos-preset="top" class="pos-preset-btn px-2.5 py-1 rounded-[8px] text-[12px] font-medium text-[#161B26] hover:bg-[#E7F0FA] transition">Сверху</button>
+                <button type="button" data-pos-preset="center" class="pos-preset-btn px-2.5 py-1 rounded-[8px] text-[12px] font-medium text-[#161B26] hover:bg-[#E7F0FA] transition">По центру</button>
+                <button type="button" data-pos-preset="bottom" class="pos-preset-btn px-2.5 py-1 rounded-[8px] text-[12px] font-medium text-[#161B26] hover:bg-[#E7F0FA] transition">Снизу</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-[#5C6D82] tabular-nums">
+              <span id="hook-coords-label">Центр (X: 50%) • Y: 22%</span>
+              <span>•</span>
+              <span>Можно двигать пальцем или мышкой</span>
+            </div>
+          </div>
+
+          <div class="bg-[#E7F0FA] rounded-[14px] p-3.5 border border-black/[0.06] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="block text-[12px] font-semibold text-[#161B26]">Мои шаблоны оформления</span>
+                <span class="block text-[11px] text-[#5C6D82]">Сохраняйте любимый стиль и применяйте его в новых монтажах</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end">
+                <input id="style-preset-name-input" type="text" placeholder="Название стиля..." class="w-full sm:w-40 bg-white border border-black/[0.08] rounded-full px-3 py-1.5 text-[12px] text-[#161B26] outline-none focus:border-[#0071E3]" />
+                <button id="btn-save-style-preset" type="button" class="px-3 py-1.5 rounded-full bg-[#161B26] hover:bg-[#2A3346] text-white text-[12px] font-medium transition shrink-0">
+                  + Сохранить
+                </button>
+              </div>
+            </div>
+
+            <div id="style-presets-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 2: СТИКЕРЫ -->
+        <div id="panel-overlays" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-[13px] font-medium text-[#161B26]">Эмодзи и мемы только для <span id="overlays-variant-label" class="font-semibold text-[#0071E3]">Варианта #1</span></p>
+              <p class="text-[12px] text-[#5C6D82]">Добавляйте реакции по смыслу и задавайте секунды появления</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-copy-overlays-all" type="button" class="px-3 py-1.5 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] text-[12px] font-medium text-[#161B26] transition">
+                Скопировать на все хуки
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-[#E7F0FA] rounded-[14px] p-3 border border-black/[0.05]">
+            <span class="block text-[11px] font-medium text-[#5C6D82] mb-2">Нажмите, чтобы добавить эмодзи на экран:</span>
+            <div id="emoji-quick-bar" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div id="active-overlays-list" class="space-y-2"></div>
+        </div>
+
+        <!-- ВКЛАДКА 3: РУЧНЫЕ СУБТИТРЫ -->
+        <div id="panel-subtitles" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[13px] font-medium text-[#161B26]">Ручные субтитры</p>
+              <p class="text-[12px] text-[#5C6D82]">Включаются и заполняются только вручную — не подставляются автоматически</p>
+            </div>
+            <label class="flex items-center gap-2.5 text-[12px] font-medium text-[#161B26] cursor-pointer shrink-0">
+              <span id="subtitles-status-label" class="text-[#5C6D82]">Выкл</span>
+              <span class="ios-switch scale-90">
+                <input id="subtitles-enabled-toggle" type="checkbox" />
+                <span class="ios-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <div id="manual-subtitles-editor" class="opacity-60 transition-opacity space-y-2">
+            <textarea
+              id="manual-subtitles-input"
+              rows="4"
+              disabled
+              placeholder="Введите свои субтитры построчно в формате 0.0-2.5 | Текст субтитра..."
+              class="w-full bg-[#E7F0FA]/75 focus:bg-white border border-black/[0.08] focus:border-[#0071E3] rounded-[14px] p-3 text-[13px] text-[#161B26] outline-none transition resize-none font-mono leading-relaxed disabled:cursor-not-allowed"
+            ></textarea>
+            <div class="flex items-center justify-between text-[11px] text-[#5C6D82]">
+              <span>Формат строки: <code class="px-1.5 py-0.5 rounded bg-white text-[#161B26]">старт-конец | Текст</code></span>
+              <span id="manual-subtitles-count" class="tabular-nums font-medium">0 строк</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- КАРТОЧКА 4: ПАКЕТНЫЙ РЕНДЕР И ГОТОВЫЕ РОЛИКИ -->
+      <section class="studio-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-[15px] font-semibold tracking-[-0.01em] text-[#161B26]">Пакетная генерация Trial Reels</h2>
+              <span id="batch-formula-badge" class="px-2.5 py-0.5 rounded-full bg-[#28A745]/12 text-[#1E7E34] text-[12px] font-semibold tabular-nums">
+                5 хуков × 5 копий = 25 видео
+              </span>
+            </div>
+            <p class="text-[12px] text-[#5C6D82] mt-0.5">6 слоёв уникализации видео • до 10 уникальных копий на каждый хук</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="quick-mult-select" class="bg-[#E7F0FA] border border-black/[0.08] rounded-full px-3 py-2 text-[12px] font-semibold text-[#161B26] outline-none focus:border-[#0071E3] tabular-nums">
+              <option value="1">1 копия / хук</option>
+              <option value="3">3 копии / хук</option>
+              <option value="5" selected>5 копий / хук</option>
+              <option value="10">10 копий / хук</option>
+            </select>
+            <button id="btn-render-all" type="button" class="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white text-[13px] font-medium transition shadow-xs tabular-nums">
+              Сгенерировать (<span id="render-btn-count">25</span> шт.)
+            </button>
+          </div>
+        </div>
+
+        <div id="render-progress-box" class="hidden bg-[#E7F0FA] rounded-[16px] p-4 border border-black/[0.06] space-y-2">
+          <div class="flex items-center justify-between text-[13px]">
+            <span id="render-status-text" class="font-medium text-[#161B26] truncate pr-2">Подготовка движка...</span>
+            <div class="flex items-center gap-3 shrink-0 tabular-nums">
+              <span id="render-percent-text" class="font-semibold text-[#0071E3]">0%</span>
+              <button id="btn-cancel-render" type="button" class="text-[12px] text-[#FF3B30] hover:underline font-medium">Остановить</button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-[#D4E3F5] rounded-full overflow-hidden">
+            <div id="render-progress-bar" class="h-full bg-[#0071E3] transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="output-empty" class="text-center py-6 px-4 bg-[#E7F0FA]/65 rounded-[16px] border border-dashed border-black/[0.12]">
+          <p class="text-[13px] text-[#5C6D82]">После запуска здесь появятся готовые уникальные файлы, сгруппированные по хукам</p>
+        </div>
+
+        <div id="output-list-wrapper" class="hidden space-y-3">
+          <!-- Баннер ограничения скачивания в бесплатном тесте -->
+          <div id="demo-download-lock-banner" class="hidden bg-gradient-to-r from-[#161B26] to-[#1E3A8A] text-white rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="space-y-0.5">
+              <p class="text-[13px] font-semibold">Пробная генерация выполнена! Ролики готовы к просмотру ниже</p>
+              <p class="text-[12px] text-white/85">Чтобы скачать видео без водяного знака и потери качества, нужно купить тариф PRO</p>
+            </div>
+            <button id="btn-unlock-from-output" type="button" class="px-4 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12.5px] font-semibold shrink-0 transition shadow-xs">
+              Купить / активировать PRO
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[13px] font-medium text-[#161B26] tabular-nums">Сгенерировано роликов: <strong id="ready-count">0</strong></span>
+            <button id="btn-download-all" type="button" class="px-3.5 py-1.5 rounded-full bg-[#161B26] hover:bg-[#2A3346] text-white text-[12px] font-medium transition">
+              Скачать все по очереди
+            </button>
+          </div>
+          <div id="output-files-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+
+          <!-- ВИЗУАЛЬНАЯ ОБРЕЗКА ГОТОВОГО ВИДЕО (В КОНЦЕ САЙТА) -->
+          <div id="ready-trim-studio" class="bg-[#E7F0FA] border border-black/[0.08] rounded-[16px] p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="block text-[12.5px] font-semibold text-[#161B26]">Предпросмотр и подрезка готового видео</span>
+                <span id="ready-trim-file-label" class="block text-[11px] text-[#5C6D82] truncate">Нажмите на любой ролик выше, чтобы посмотреть его здесь</span>
+              </div>
+              <span id="ready-trim-range-pill" class="px-2.5 py-0.5 rounded-full bg-white border border-black/[0.06] text-[11px] font-semibold text-[#0071E3] tabular-nums shrink-0">
+                0.0с — 8.0с
+              </span>
+            </div>
+
+            <div class="relative w-full rounded-[14px] bg-[#10141D] overflow-hidden border border-black/[0.12] flex items-center justify-center" style="height: 220px;">
+              <video id="ready-trim-video" playsinline controls muted preload="auto" class="h-full w-auto max-w-full object-contain"></video>
+              <div id="ready-trim-scrub-badge" class="absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/75 backdrop-blur-xs text-white text-[11px] font-semibold tabular-nums border border-white/15 pointer-events-none">
+                Кадр: 0.0 с
+              </div>
+            </div>
+
+            <div class="space-y-1.5 select-none">
+              <div id="ready-trim-track" class="relative h-12 rounded-[12px] bg-[#161B26] border border-black/[0.15] overflow-visible">
+                <div id="ready-trim-filmstrip" class="absolute inset-0 rounded-[11px] overflow-hidden grid grid-cols-8 gap-px bg-[#1E2638]"></div>
+                <div id="ready-trim-mask-left" class="absolute top-0 bottom-0 left-0 bg-black/65 rounded-l-[11px] pointer-events-none" style="width: 0%;"></div>
+                <div id="ready-trim-mask-right" class="absolute top-0 bottom-0 right-0 bg-black/65 rounded-r-[11px] pointer-events-none" style="width: 0%;"></div>
+                <div id="ready-trim-selection" class="absolute top-0 bottom-0 border-y-[3px] border-[#0071E3] pointer-events-none" style="left: 0%; right: 0%;"></div>
+                <div id="ready-trim-handle-left" role="slider" aria-label="Начало среза" class="trim-handle absolute -top-1 -bottom-1 w-5 bg-[#0071E3] hover:bg-[#0077ED] rounded-l-[9px] shadow-md flex items-center justify-center cursor-ew-resize z-10 -translate-x-1/2" style="left: 0%;">
+                  <div class="w-0.5 h-4 bg-white rounded-full"></div>
+                </div>
+                <div id="ready-trim-handle-right" role="slider" aria-label="Конец среза" class="trim-handle absolute -top-1 -bottom-1 w-5 bg-[#0071E3] hover:bg-[#0077ED] rounded-r-[9px] shadow-md flex items-center justify-center cursor-ew-resize z-10 translate-x-1/2" style="left: 100%;">
+                  <div class="w-0.5 h-4 bg-white rounded-full"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-[#5C6D82] tabular-nums px-0.5">
+                <span>Старт: <strong id="ready-trim-start-val" class="text-[#161B26]">0.0 с</strong></span>
+                <button id="btn-export-trimmed-ready" type="button" class="px-3 py-1 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[11px] font-semibold transition">
+                  Скачать обрезанную версию
+                </button>
+                <span>Конец: <strong id="ready-trim-end-val" class="text-[#161B26]">8.0 с</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ПРАВАЯ КОЛОНКА: ЖИВОЕ ПРЕВЬЮ 9:16 И ИНСПЕКТОР УНИКАЛЬНОСТИ -->
+    <div class="lg:col-span-5 lg:sticky lg:top-22 space-y-4">
+      <div class="studio-card p-4 sm:p-5 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#28A745]"></span>
+            <span class="text-[13px] font-semibold text-[#161B26]">Предпросмотр 9:16</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-toggle-safezone" type="button" class="px-2.5 py-1 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] text-[11px] font-medium text-[#161B26] border border-black/[0.06] transition">
+              Сетка Reels: Вкл
+            </button>
+            <span id="preview-timecode" class="text-[11px] font-medium text-[#5C6D82] bg-[#E7F0FA] px-2.5 py-1 rounded-full tabular-nums">
+              00:00.0 / 00:08.0
+            </span>
+          </div>
+        </div>
+
+        <div class="iphone-chassis select-none">
+          <div class="iphone-screen">
+            <div class="dynamic-island"></div>
+
+            <video id="source-video" playsinline muted loop class="hidden"></video>
+            <canvas id="preview-canvas" width="1080" height="1920" class="w-full h-full object-cover cursor-grab active:cursor-grabbing"></canvas>
+
+            <div id="reels-safezone-overlay" class="hidden pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 text-white/80">
+              <div class="pt-7 flex items-center justify-between text-[11px] font-semibold drop-shadow">
+                <span>Reels</span>
+                <span class="px-2 py-0.5 rounded bg-black/40 border border-white/20 text-[10px]">Безопасная зона</span>
+              </div>
+              <div class="flex items-end justify-between pb-2">
+                <div class="space-y-1.5 max-w-[72%]">
+                  <div class="flex items-center gap-1.5">
+                    <div class="w-6 h-6 rounded-full bg-white/30 border border-white/40"></div>
+                    <span class="text-[11px] font-semibold drop-shadow">@ваш_аккаунт</span>
+                  </div>
+                  <div class="h-2.5 w-36 rounded bg-white/25"></div>
+                  <div class="h-2 w-24 rounded bg-white/20"></div>
+                </div>
+                <div class="flex flex-col items-center gap-3 text-[10px] opacity-85">
+                  <div class="w-7 h-7 rounded-full bg-black/35 border border-white/25 flex items-center justify-center">♥</div>
+                  <div class="w-7 h-7 rounded-full bg-black/35 border border-white/25 flex items-center justify-center">💬</div>
+                  <div class="w-7 h-7 rounded-full bg-black/35 border border-white/25 flex items-center justify-center">➢</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full max-w-[318px] mt-3.5 space-y-2">
+          <div class="flex items-center gap-2.5">
+            <button id="btn-play-pause" type="button" class="w-8 h-8 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] flex items-center justify-center text-[#161B26] shrink-0 transition" title="Пауза / Воспроизведение">
+              <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"></path></svg>
+              <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+            </button>
+            <input id="timeline-scrubber" type="range" min="0" max="8" step="0.05" value="0" class="flex-1" />
+          </div>
+
+          <div class="bg-[#E7F0FA] border border-black/[0.06] rounded-[12px] px-3 py-2 space-y-1.5 select-none">
+            <div class="flex items-center justify-between text-[11px] tabular-nums">
+              <span class="font-medium text-[#5C6D82]">Обрезка кадра:</span>
+              <span id="trim-active-range-pill" class="font-semibold text-[#0071E3]">0.0с — 8.0с</span>
+              <button id="btn-reset-trim" type="button" class="text-[#5C6D82] hover:text-[#161B26] underline">Сброс</button>
+            </div>
+            <div id="trim-timeline-track" class="relative h-6 rounded-[8px] bg-[#D4E3F5] border border-black/[0.08] overflow-visible">
+              <div id="trim-mask-left" class="absolute top-0 bottom-0 left-0 bg-[#161B26]/30 rounded-l-[7px] pointer-events-none" style="width: 0%;"></div>
+              <div id="trim-mask-right" class="absolute top-0 bottom-0 right-0 bg-[#161B26]/30 rounded-r-[7px] pointer-events-none" style="width: 0%;"></div>
+              <div id="trim-selection-box" class="absolute top-0 bottom-0 bg-[#0071E3]/20 border-y-2 border-[#0071E3] pointer-events-none" style="left: 0%; right: 0%;"></div>
+              <div id="trim-handle-left" role="slider" aria-label="Начало обрезки" class="trim-handle absolute -top-0.5 -bottom-0.5 w-4 bg-[#0071E3] hover:bg-[#0077ED] rounded-l-[7px] shadow flex items-center justify-center cursor-ew-resize z-10 -translate-x-1/2" style="left: 0%;">
+                <div class="w-0.5 h-3 bg-white rounded-full"></div>
+              </div>
+              <div id="trim-handle-right" role="slider" aria-label="Конец обрезки" class="trim-handle absolute -top-0.5 -bottom-0.5 w-4 bg-[#0071E3] hover:bg-[#0077ED] rounded-r-[7px] shadow flex items-center justify-center cursor-ew-resize z-10 translate-x-1/2" style="left: 100%;">
+                <div class="w-0.5 h-3 bg-white rounded-full"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full mt-4 pt-4 border-t border-black/[0.06] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[12px] font-semibold text-[#161B26]">Копии активного хука</span>
+              <span id="uniqueness-score-pill" class="px-2 py-0.5 rounded-full bg-[#28A745]/12 text-[#1E7E34] text-[11px] font-semibold tabular-nums">
+                Уникальность 99.9%
+              </span>
+            </div>
+            <button id="btn-regen-fingerprints" type="button" class="text-[12px] font-medium text-[#0071E3] hover:underline">
+              Перемешать параметры
+            </button>
+          </div>
+
+          <div id="preview-copy-pills" class="flex flex-wrap gap-1.5"></div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] tabular-nums">
+            <div class="bg-[#E7F0FA] border border-black/[0.05] rounded-[10px] px-2.5 py-1.5">
+              <span class="block text-[10px] text-[#5C6D82]">Геометрия</span>
+              <span id="tel-zoom-tilt" class="font-semibold text-[#161B26]">1.03x • +0.2°</span>
+            </div>
+            <div class="bg-[#E7F0FA] border border-black/[0.05] rounded-[10px] px-2.5 py-1.5">
+              <span class="block text-[10px] text-[#5C6D82]">Цвет и темп</span>
+              <span id="tel-color-speed" class="font-semibold text-[#161B26]">+1.2° • 1.01x</span>
+            </div>
+            <div class="bg-[#E7F0FA] border border-black/[0.05] rounded-[10px] px-2.5 py-1.5">
+              <span class="block text-[10px] text-[#5C6D82]">Отпечаток</span>
+              <span id="tel-hash" class="font-semibold text-[#1E7E34]">#A9F2</span>
+            </div>
+          </div>
+
+          <!-- 6 слоёв уникализации видео (без аудио) -->
+          <details class="group bg-[#E7F0FA]/80 border border-black/[0.05] rounded-[14px] px-3.5 py-2.5">
+            <summary class="list-none flex items-center justify-between cursor-pointer text-[12px] font-medium text-[#161B26]">
+              <span>6 слоёв уникализации видео</span>
+              <svg class="w-4 h-4 text-[#5C6D82] group-open:rotate-180 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+              </svg>
+            </summary>
+            <div class="pt-3 mt-2.5 border-t border-black/[0.06] space-y-2.5 text-[12px]">
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-[#161B26]">1. Микро-кроп, зум (101.8%–106.5%) и сдвиг</span>
+                <input id="uniq-zoom" type="checkbox" checked class="accent-[#0071E3] w-4 h-4 rounded" />
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-[#161B26]">2. Микро-наклон угла кадра (-0.6° до +0.6°)</span>
+                <input id="uniq-tilt" type="checkbox" checked class="accent-[#0071E3] w-4 h-4 rounded" />
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-[#161B26]">3. Цветовая матрица: яркость, контраст и тон</span>
+                <input id="uniq-color" type="checkbox" checked class="accent-[#0071E3] w-4 h-4 rounded" />
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-[#161B26]">4. Микро-обрезка старта/конца и темп (0.985x–1.024x)</span>
+                <input id="uniq-speed" type="checkbox" checked class="accent-[#0071E3] w-4 h-4 rounded" />
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-[#161B26]">5. Динамический pHash-шум пикселей</span>
+                <input id="uniq-grain" type="checkbox" checked class="accent-[#0071E3] w-4 h-4 rounded" />
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-[#161B26]">6. Микро-сдвиг плашек и стикеров</span>
+                <input id="uniq-audio" type="checkbox" checked class="accent-[#0071E3] w-4 h-4 rounded" />
+              </label>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ИМПОРТ AI-СЦЕНАРИЯ (JSON) -->
+  <div id="ai-modal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#F7FAFF] border border-black/[0.08] rounded-[24px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-[17px] font-semibold text-[#161B26]">Импорт AI-сценария (JSON)</h3>
+          <p class="text-[12px] text-[#5C6D82] mt-0.5">Пошаговая инструкция, готовый промпт для нейросети и вставка сценария</p>
+        </div>
+        <button id="btn-close-ai-modal" type="button" class="w-8 h-8 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] flex items-center justify-center text-[#5C6D82] hover:text-[#161B26] shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <div class="bg-[#E7F0FA] border border-black/[0.06] rounded-[16px] p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] font-semibold text-[#161B26]">Как создать сценарий через нейросеть</span>
+          <span class="text-[11px] font-medium text-[#0071E3]">3 шага</span>
+        </div>
+        <ol class="list-decimal list-inside space-y-1 text-[12px] text-[#161B26]/90 leading-relaxed">
+          <li>Нажмите <strong>«Скопировать промпт»</strong> ниже и отправьте его нейросети вместе с <strong>видеофайлом, описанием сцены или просто темой</strong>.</li>
+          <li>Получите ответ нейросети в формате JSON и вставьте его в поле ниже.</li>
+          <li>Нажмите <strong>«Применить сценарий»</strong> — хуки и стикеры появятся в студии с учётом безопасных зон Reels.</li>
+        </ol>
+      </div>
+
+      <div class="bg-[#E7F0FA] border border-black/[0.06] rounded-[16px] p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="block text-[12px] font-semibold text-[#161B26]">Промпт для нейросети</span>
+            <span class="block text-[11px] text-[#5C6D82]">Подходит для ChatGPT, Claude, Gemini на телефоне и ПК</span>
+          </div>
+          <button id="btn-copy-ai-prompt" type="button" class="px-3.5 py-1.5 rounded-full bg-[#161B26] hover:bg-[#2A3346] active:scale-[0.98] text-white text-[12px] font-medium transition shrink-0 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+            </svg>
+            <span id="copy-prompt-label">Скопировать промпт</span>
+          </button>
+        </div>
+
+        <textarea id="ai-prompt-template" rows="6" readonly class="w-full bg-white border border-black/[0.08] rounded-[12px] p-3 font-mono text-[11.5px] text-[#161B26] leading-relaxed outline-none resize-none">Создай сценарий для Instagram Reels в формате STRICTLY VALID JSON без пояснений до или после.
+
+Входные данные (используй то, что передано ниже или в прикреплённом файле):
+- Тема / запрос на хуки / описание видео: [ВСТАВЬТЕ СЮДА ВАШУ ТЕМУ ИЛИ ПРИКРЕПИТЕ ВИДЕО]
+
+Верни JSON строго по следующей схеме:
+{
+  "hooks": [
+    {
+      "text": "Короткий вирусный хук до 8-10 слов под заданную тему или смысл видео",
+      "font": "Montserrat",
+      "size": 36,
+      "color": "#FFFFFF",
+      "bgEnabled": true,
+      "bgColor": "#111111",
+      "bgOpacity": 0.78,
+      "x": 0.50,
+      "y": 0.22,
+      "stickers": [
+        {
+          "type": "emoji",
+          "value": "🔥",
+          "start": 0.3,
+          "end": 3.5,
+          "x": 0.72,
+          "y": 0.31,
+          "scale": 1.1
+        }
+      ]
+    }
+  ]
+}
+
+Правила:
+1. Сделай 5 разных хуков строго под тему или видео.
+2. Допустимые шрифты ("font"): "Inter", "Manrope", "Montserrat", "Comfortaa", "Unbounded", "Dela Gothic One", "Oswald", "Rubik Mono One", "Playfair Display", "Cormorant Garamond", "Lobster", "Caveat", "Bad Script", "Pacifico", "JetBrains Mono", "Press Start 2P".
+3. Для текста хука ставь "x": 0.50, а для стикеров "x" от 0.16 до 0.74, "y" от 0.16 до 0.76.</textarea>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="ai-json-input" class="block text-[12px] font-semibold text-[#161B26]">Вставьте JSON-ответ нейросети</label>
+        <textarea id="ai-json-input" rows="7" placeholder='{"hooks": [...]}' class="w-full bg-white border border-black/[0.08] rounded-[14px] p-3.5 font-mono text-[12px] text-[#161B26] outline-none focus:border-[#0071E3]"></textarea>
+        <p id="ai-modal-error" class="hidden text-[12px] font-medium text-[#FF3B30]"></p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-fill-sample-json" type="button" class="text-[12px] font-medium text-[#0071E3] hover:underline">
+          Подставить пример сценария
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-ai-modal" type="button" class="px-4 py-2 rounded-full bg-[#E7F0FA] hover:bg-[#DCE8F7] text-[13px] font-medium text-[#161B26]">
+            Отмена
+          </button>
+          <button id="btn-apply-ai-json" type="button" class="px-5 py-2 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-medium">
+            Применить сценарий
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // НАСТРОЙКИ ПЛАТНОГО ДОСТУПА (МЕНЯЙ КЛЮЧИ И ССЫЛКУ НА ОПЛАТУ ЗДЕСЬ)
+    // =========================================================================
+    const ACCESS_CONFIG = {
+      validKeys: [
+        "HL-PRO-2026",
+        "HL-START-VIP",
+        "HOOKLAB-MONTH-1"
+      ],
+      buyUrl: "https://t.me/",
+      storageKey: "hooklab_pro_license_key_v1",
+      freeTrialUsedKey: "hooklab_free_trial_used_v1"
+    };
+
+    const accessState = {
+      isUnlocked: false,
+      activeKey: "",
+      freeTrialUsed: false
+    };
+
+    try {
+      accessState.freeTrialUsed = localStorage.getItem(ACCESS_CONFIG.freeTrialUsedKey) === "1";
+    } catch (_) {}
+
+    function normalizeLicenseKey(raw) {
+      return String(raw || "").trim().toUpperCase();
+    }
+
+    function isLicenseKeyValid(key) {
+      const clean = normalizeLicenseKey(key);
+      if (!clean) return false;
+      return ACCESS_CONFIG.validKeys.some(k => normalizeLicenseKey(k) === clean);
+    }
+
+    function updateLicenseBadgeUI() {
+      const badge = document.getElementById("btn-license-status-badge");
+      if (!badge) return;
+      if (accessState.isUnlocked) {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#28A745]/15 text-[#1E7E34] border border-[#28A745]/25 hover:opacity-85 transition";
+        badge.innerHTML = `<span>PRO ✓</span>`;
+        badge.title = `Активирован тариф PRO (${accessState.activeKey})`;
+      } else {
+        badge.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0071E3] text-white shadow-2xs hover:bg-[#0077ED] transition";
+        badge.innerHTML = `<span>Купить тариф PRO</span>`;
+        badge.title = "Нажмите, чтобы купить или активировать тариф PRO";
+      }
+    }
+
+    function unlockProWithKey(rawKey, silent = false) {
+      const clean = normalizeLicenseKey(rawKey);
+      if (!isLicenseKeyValid(clean)) return false;
+
+      accessState.isUnlocked = true;
+      accessState.activeKey = clean;
+      try {
+        localStorage.setItem(ACCESS_CONFIG.storageKey, clean);
+      } catch (_) {}
+
+      const gate = document.getElementById("access-gate-overlay");
+      if (gate) gate.classList.add("hidden");
+      updateLicenseBadgeUI();
+      if (state.generatedFiles && state.generatedFiles.length > 0) {
+        renderGeneratedFilesList();
+      }
+      if (!silent) {
+        showToast("Тариф HookLab PRO активирован! Скачивание открыто", "success");
+      }
+      return true;
+    }
+
+    function enterDemoModeFromGate() {
+      accessState.isUnlocked = false;
+      accessState.activeKey = "";
+      const gate = document.getElementById("access-gate-overlay");
+      if (gate) gate.classList.add("hidden");
+      updateLicenseBadgeUI();
+      if (accessState.freeTrialUsed) {
+        showToast("Бесплатная пробная генерация уже использована. Для скачивания и новых генераций активируйте тариф PRO", "info");
+      } else {
+        showToast("Открыта 1 бесплатная пробная генерация (скачивание доступно на тарифе PRO)", "info");
+      }
+    }
+
+    function openAccessGateModal(reasonMsg = "") {
+      const gate = document.getElementById("access-gate-overlay");
+      const errEl = document.getElementById("access-key-error");
+      const inp = document.getElementById("access-key-input");
+      const closeBtn = document.getElementById("btn-close-access-gate");
+      if (closeBtn) closeBtn.classList.remove("hidden");
+      if (errEl) {
+        if (reasonMsg) {
+          errEl.textContent = reasonMsg;
+          errEl.classList.remove("hidden");
+        } else {
+          errEl.classList.add("hidden");
+        }
+      }
+      if (inp && accessState.activeKey) inp.value = accessState.activeKey;
+      if (gate) gate.classList.remove("hidden");
+    }
+
+    function initAccessGate() {
+      const buyLink = document.getElementById("btn-buy-access-link");
+      if (buyLink && ACCESS_CONFIG.buyUrl) {
+        buyLink.href = ACCESS_CONFIG.buyUrl;
+      }
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlKey = params.get("key");
+        if (urlKey && unlockProWithKey(urlKey, true)) {
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const savedKey = localStorage.getItem(ACCESS_CONFIG.storageKey);
+        if (savedKey && unlockProWithKey(savedKey, true)) {
+          return;
+        }
+      } catch (_) {}
+
+      updateLicenseBadgeUI();
+    }
+
+    // --- ИКОНКА И MANIFEST ДЛЯ ЭКРАНА «ДОМОЙ» (HOOKLAB) ---
+    (function setupAppIconAndManifest() {
+      try {
+        const iconCanvas = document.createElement("canvas");
+        iconCanvas.width = 512;
+        iconCanvas.height = 512;
+        const ictx = iconCanvas.getContext("2d");
+
+        const bgGrad = ictx.createLinearGradient(0, 0, 512, 512);
+        bgGrad.addColorStop(0, "#0F172A");
+        bgGrad.addColorStop(0.55, "#1E3A8A");
+        bgGrad.addColorStop(1, "#0071E3");
+        ictx.fillStyle = bgGrad;
+        ictx.fillRect(0, 0, 512, 512);
+
+        const glow = ictx.createRadialGradient(370, 130, 12, 370, 130, 220);
+        glow.addColorStop(0, "rgba(125, 211, 252, 0.55)");
+        glow.addColorStop(1, "rgba(125, 211, 252, 0)");
+        ictx.fillStyle = glow;
+        ictx.fillRect(0, 0, 512, 512);
+
+        ictx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+        ictx.lineWidth = 8;
+        ictx.beginPath();
+        ictx.roundRect(146, 92, 220, 328, 38);
+        ictx.stroke();
+
+        ictx.fillStyle = "rgba(255, 255, 255, 0.10)";
+        ictx.beginPath();
+        ictx.roundRect(150, 96, 212, 320, 35);
+        ictx.fill();
+
+        ictx.fillStyle = "#FFFFFF";
+        ictx.beginPath();
+        ictx.moveTo(234, 212);
+        ictx.lineTo(304, 256);
+        ictx.lineTo(234, 300);
+        ictx.closePath();
+        ictx.fill();
+
+        ictx.fillStyle = "#38BDF8";
+        ictx.beginPath();
+        ictx.arc(386, 128, 16, 0, Math.PI * 2);
+        ictx.fill();
+
+        const dataUrl = iconCanvas.toDataURL("image/png");
+        const touchLink = document.getElementById("apple-touch-icon-link");
+        if (touchLink) touchLink.href = dataUrl;
+
+        const manifestObj = {
+          name: "HookLab",
+          short_name: "HookLab",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#EBF2FA",
+          theme_color: "#0071E3",
+          icons: [
+            { src: dataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestLink = document.getElementById("manifest-link");
+        if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+      } catch (_) {}
+    })();
+
+    // --- УТИЛИТЫ ---
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || "#FFFFFF").replace("#", "");
+      const bigint = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+      const safeInt = Number.isNaN(bigint) ? 0xFFFFFF : bigint;
+      const r = (safeInt >> 16) & 255;
+      const g = (safeInt >> 8) & 255;
+      const b = safeInt & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function normalizeCoord(val, fallbackPct, minPct = 14, maxPct = 76) {
+      if (typeof val !== "number" || Number.isNaN(val)) {
+        return Number(Math.max(minPct, Math.min(maxPct, fallbackPct)).toFixed(1));
+      }
+      const rawPct = val > 0 && val <= 1 ? val * 100 : val;
+      return Number(Math.max(minPct, Math.min(maxPct, rawPct)).toFixed(1));
+    }
+
+    function decodeHtmlEntitiesAndSlashes(inputText) {
+      let s = String(inputText || "");
+      const textarea = document.createElement("textarea");
+      for (let i = 0; i < 2; i++) {
+        textarea.innerHTML = s;
+        s = textarea.value;
+      }
+      s = s
+        .replace(/\u00A0/g, " ")
+        .replace(/\\+\s+/g, " ")
+        .replace(/\\+\r?\n/g, "\n")
+        .replace(/\\([\[\]\{\}"'\-.:,])/g, "$1")
+        .replace(/«\s*/g, '"')
+        .replace(/\s*»/g, '"')
+        .replace(/[“”„]/g, '"')
+        .replace(/[‘’]/g, "'");
+      return s;
+    }
+
+    function parseFlexibleAiJson(rawInput) {
+      let text = decodeHtmlEntitiesAndSlashes(rawInput).trim();
+      text = text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+
+      const firstBrace = text.indexOf("{");
+      const firstBracket = text.indexOf("[");
+      let startIdx = -1;
+      if (firstBrace !== -1 && firstBracket !== -1) startIdx = Math.min(firstBrace, firstBracket);
+      else if (firstBrace !== -1) startIdx = firstBrace;
+      else if (firstBracket !== -1) startIdx = firstBracket;
+
+      if (startIdx > 0) {
+        const prefix = text.slice(0, startIdx).trim();
+        if (!/^hooks\s*:/i.test(prefix)) {
+          text = text.slice(startIdx);
+        }
+      }
+
+      const lastBrace = text.lastIndexOf("}");
+      const lastBracket = text.lastIndexOf("]");
+      const endIdx = Math.max(lastBrace, lastBracket);
+      if (endIdx !== -1 && endIdx < text.length - 1) {
+        text = text.slice(0, endIdx + 1);
+      }
+
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        const fixedTrailingCommas = text.replace(/,\s*([\]}])/g, "$1");
+        try {
+          return JSON.parse(fixedTrailingCommas);
+        } catch (_2) {
+          const singleQuotedToDouble = fixedTrailingCommas.replace(/'([^'\\]*(\\.[^'\\]*)*)'/g, '"$1"');
+          return JSON.parse(singleQuotedToDouble);
+        }
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const dotColor = type === "success" ? "bg-[#28A745]" : type === "error" ? "bg-[#FF3B30]" : "bg-[#0071E3]";
+      toast.className = "pointer-events-auto bg-[#161B26]/95 backdrop-blur-md text-white px-4 py-2.5 rounded-full shadow-lg text-[13px] font-medium flex items-center gap-2.5 transition-all duration-200 translate-y-2 opacity-0";
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.remove(), 220);
+      }, 3400);
+    }
+
+    function copyTextReliably(text, focusTargetEl = null) {
+      let copied = false;
+      try {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.top = "0";
+        helper.style.left = "0";
+        helper.style.width = "2px";
+        helper.style.height = "2px";
+        helper.style.opacity = "0.01";
+        document.body.appendChild(helper);
+        helper.focus();
+        helper.select();
+        helper.setSelectionRange(0, helper.value.length);
+        copied = document.execCommand("copy");
+        helper.remove();
+      } catch (_) {}
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+
+      if (focusTargetEl) {
+        setTimeout(() => focusTargetEl.focus(), 60);
+      }
+      return copied;
+    }
+
+    // --- СОСТОЯНИЕ ПРИЛОЖЕНИЯ ---
+    const MAX_HOOKS_PER_BATCH = 30;
+    const QUICK_EMOJIS = ["🔥", "😱", "🤯", "👇", "⚡️", "💡", "💸", "🚨", "❌", "✅", "👀", "🎯", "📈", "🛑", "🌿", "💜"];
+    const STYLE_PRESETS_KEY = "hooklab_style_presets_v1";
+
+    function createHookVariant(text, overrides = {}) {
+      return {
+        id: `hook-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: text !== undefined ? text : "",
+        fontFamily: overrides.fontFamily || "Inter",
+        fontSize: overrides.fontSize || 42,
+        textColor: overrides.textColor || "#161B26",
+        hasBg: overrides.hasBg !== undefined ? overrides.hasBg : true,
+        bgColor: overrides.bgColor || "#FFFFFF",
+        bgOpacity: overrides.bgOpacity !== undefined ? overrides.bgOpacity : 0.94,
+        x: 50,
+        y: normalizeCoord(overrides.y, 22, 16, 76),
+        overlays: Array.isArray(overrides.overlays) ? overrides.overlays : []
+      };
+    }
+
+    function loadStylePresets() {
+      try {
+        const raw = localStorage.getItem(STYLE_PRESETS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveStylePresets(presets) {
+      try {
+        localStorage.setItem(STYLE_PRESETS_KEY, JSON.stringify(presets));
+      } catch (_) {}
+    }
+
+    function applyStylePresetToVariant(preset, variant) {
+      if (!preset || !variant) return;
+      variant.fontFamily = preset.fontFamily || "Inter";
+      variant.fontSize = Number(preset.fontSize) || 42;
+      variant.textColor = preset.textColor || "#161B26";
+      variant.hasBg = preset.hasBg !== undefined ? Boolean(preset.hasBg) : true;
+      variant.bgColor = preset.bgColor || "#FFFFFF";
+      variant.bgOpacity = preset.bgOpacity !== undefined ? Number(preset.bgOpacity) : 0.94;
+      variant.x = 50;
+      variant.y = normalizeCoord(preset.y, 22, 16, 76);
+    }
+
+    function renderStylePresetsList() {
+      const container = document.getElementById("style-presets-list");
+      if (!container) return;
+      const presets = loadStylePresets();
+
+      if (!presets.length) {
+        container.innerHTML = `<p class="sm:col-span-2 text-[11.5px] text-[#5C6D82] bg-white/75 rounded-[10px] px-3 py-2 border border-dashed border-black/[0.08]">Пока нет сохранённых стилей. Настройте текст и нажмите «+ Сохранить», чтобы использовать стиль в других монтажах.</p>`;
+        return;
+      }
+
+      container.innerHTML = presets.map((p, idx) => {
+        const badgeBg = p.hasBg ? hexToRgba(p.bgColor || "#FFFFFF", Math.max(0.35, p.bgOpacity ?? 0.94)) : "rgba(22, 27, 38, 0.72)";
+        return `
+          <div class="bg-white rounded-[12px] p-2.5 border border-black/[0.06] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-1 rounded-[8px] text-[12px] font-bold shrink-0 border border-black/[0.08]" style="background:${badgeBg};color:${escapeHtml(p.textColor || "#161B26")};font-family:'${escapeHtml(p.fontFamily || "Inter")}',sans-serif;">
+                Аа
+              </span>
+              <div class="min-w-0">
+                <p class="text-[12px] font-semibold text-[#161B26] truncate">${escapeHtml(p.name || `Стиль #${idx + 1}`)}</p>
+                <p class="text-[10.5px] text-[#5C6D82] truncate">${escapeHtml(p.fontFamily || "Inter")} • ${p.fontSize || 42}px</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-apply-preset-one="${idx}" class="px-2 py-1 rounded-[8px] bg-[#E7F0FA] hover:bg-[#0071E3] hover:text-white text-[11px] font-semibold text-[#161B26] transition" title="Применить к текущему хуку">
+                Этот
+              </button>
+              <button type="button" data-apply-preset-all="${idx}" class="px-2 py-1 rounded-[8px] bg-[#0071E3]/12 hover:bg-[#0071E3] hover:text-white text-[11px] font-semibold text-[#0071E3] transition" title="Применить ко всем хукам в проекте">
+                Ко всем
+              </button>
+              <button type="button" data-del-preset="${idx}" class="w-6 h-6 rounded-full hover:bg-[#FF3B30]/10 text-[#5C6D82] hover:text-[#FF3B30] flex items-center justify-center text-[11px]" title="Удалить шаблон">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("button[data-apply-preset-one]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const presets = loadStylePresets();
+          const preset = presets[parseInt(btn.dataset.applyPresetOne, 10)];
+          if (!preset) return;
+          applyStylePresetToVariant(preset, getActiveVariant());
+          syncAllUIWithActiveVariant();
+          showToast(`Применён стиль «${preset.name}»`, "success");
+        });
+      });
+
+      container.querySelectorAll("button[data-apply-preset-all]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const presets = loadStylePresets();
+          const preset = presets[parseInt(btn.dataset.applyPresetAll, 10)];
+          if (!preset) return;
+          state.variants.forEach(v => applyStylePresetToVariant(preset, v));
+          syncAllUIWithActiveVariant();
+          showToast(`Стиль «${preset.name}» применён ко всем хукам`, "success");
+        });
+      });
+
+      container.querySelectorAll("button[data-del-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const presets = loadStylePresets();
+          const idx = parseInt(btn.dataset.delPreset, 10);
+          presets.splice(idx, 1);
+          saveStylePresets(presets);
+          renderStylePresetsList();
+          showToast("Шаблон стиля удалён", "info");
+        });
+      });
+    }
+
+    const state = {
+      isDemoMode: true,
+      videoDuration: 8.0,
+      trimStartSec: 0,
+      trimEndSec: 8.0,
+      currentTime: 0,
+      isPlaying: true,
+      showSafeZone: true,
+      activeHookIdx: 0,
+      activeCopyIdx: 0,
+      variationsPerHook: 5,
+      copyBlueprints: [],
+      variants: [],
+      subtitlesEnabled: false,
+      subtitles: [],
+      uniquification: {
+        zoom: true,
+        tilt: true,
+        color: true,
+        speed: true,
+        grain: true,
+        audio: true
+      },
+      draggingTarget: null,
+      lastHookBounds: null,
+      isRendering: false,
+      cancelRenderRequested: false,
+      generatedFiles: []
+    };
+
+    const previewCanvas = document.getElementById("preview-canvas");
+    const previewCtx = previewCanvas.getContext("2d");
+    const sourceVideo = document.getElementById("source-video");
+    const readyTrimVideo = document.getElementById("ready-trim-video");
+    let selectedReadyFileIdx = 0;
+    let readyTrimStartSec = 0;
+    let readyTrimEndSec = 8.0;
+    let readyTrimDuration = 8.0;
+
+    function getActiveVariant() {
+      if (!state.variants.length) {
+        return createHookVariant("", {
+          fontFamily: "Montserrat",
+          fontSize: 38,
+          textColor: "#161B26",
+          bgColor: "#FFFFFF",
+          bgOpacity: 0.94,
+          x: 50,
+          y: 21
+        });
+      }
+      if (state.activeHookIdx < 0 || state.activeHookIdx >= state.variants.length) {
+        state.activeHookIdx = 0;
+      }
+      return state.variants[state.activeHookIdx];
+    }
+
+    function getActiveCopyBlueprint() {
+      if (!state.copyBlueprints.length) rebuildCopyBlueprints();
+      return state.copyBlueprints[state.activeCopyIdx] || state.copyBlueprints[0];
+    }
+
+    function getEffectiveTrimRange() {
+      const dur = Math.max(0.5, state.videoDuration || 8.0);
+      const minGap = Math.min(0.8, dur * 0.2);
+      let start = Math.max(0, Math.min(Number(state.trimStartSec) || 0, dur - minGap));
+      let end = Math.max(start + minGap, Math.min(Number(state.trimEndSec) || dur, dur));
+      start = Number(start.toFixed(1));
+      end = Number(end.toFixed(1));
+      return { start, end, length: Number((end - start).toFixed(1)) };
+    }
+
+    async function buildFilmstripInto(stripEl, videoUrl, durationSec) {
+      if (!stripEl) return;
+      stripEl.innerHTML = "";
+      const frameCount = 8;
+
+      for (let i = 0; i < frameCount; i++) {
+        const slot = document.createElement("div");
+        slot.className = "w-full h-full bg-[#243047] overflow-hidden";
+        stripEl.appendChild(slot);
+      }
+
+      try {
+        const tempVid = document.createElement("video");
+        tempVid.src = videoUrl;
+        tempVid.muted = true;
+        tempVid.playsInline = true;
+        tempVid.preload = "auto";
+        await new Promise(res => {
+          tempVid.onloadeddata = res;
+          tempVid.onerror = res;
+          setTimeout(res, 1200);
+        });
+
+        const slots = stripEl.children;
+        for (let i = 0; i < frameCount; i++) {
+          const targetT = Math.min(Math.max(0.05, durationSec - 0.05), ((i + 0.5) / frameCount) * durationSec);
+          tempVid.currentTime = targetT;
+          await new Promise(res => {
+            tempVid.onseeked = res;
+            setTimeout(res, 220);
+          });
+          const thumbCanvas = document.createElement("canvas");
+          thumbCanvas.width = 90;
+          thumbCanvas.height = 120;
+          const tctx = thumbCanvas.getContext("2d");
+          tctx.drawImage(tempVid, 0, 0, 90, 120);
+          const img = document.createElement("img");
+          img.src = thumbCanvas.toDataURL("image/jpeg", 0.65);
+          img.className = "w-full h-full object-cover opacity-90";
+          if (slots[i]) {
+            slots[i].innerHTML = "";
+            slots[i].appendChild(img);
+          }
+        }
+        tempVid.removeAttribute("src");
+        tempVid.load();
+      } catch (_) {}
+    }
+
+    function syncTrimControlsUI(scrubTargetSec = null) {
+      const dur = Math.max(0.5, Number((state.videoDuration || 8.0).toFixed(1)));
+      const { start, end, length } = getEffectiveTrimRange();
+      state.trimStartSec = start;
+      state.trimEndSec = end;
+
+      const leftPct = Math.max(0, Math.min(100, (start / dur) * 100));
+      const rightPct = Math.max(0, Math.min(100, (end / dur) * 100));
+
+      const maskLeft = document.getElementById("trim-mask-left");
+      const maskRight = document.getElementById("trim-mask-right");
+      const selBox = document.getElementById("trim-selection-box");
+      const handleLeft = document.getElementById("trim-handle-left");
+      const handleRight = document.getElementById("trim-handle-right");
+
+      if (maskLeft) maskLeft.style.width = `${leftPct}%`;
+      if (maskRight) maskRight.style.width = `${100 - rightPct}%`;
+      if (selBox) {
+        selBox.style.left = `${leftPct}%`;
+        selBox.style.right = `${100 - rightPct}%`;
+      }
+      if (handleLeft) handleLeft.style.left = `${leftPct}%`;
+      if (handleRight) handleRight.style.left = `${rightPct}%`;
+
+      const rangePill = document.getElementById("trim-active-range-pill");
+      const scrubber = document.getElementById("timeline-scrubber");
+      if (rangePill) rangePill.textContent = `${start.toFixed(1)}с — ${end.toFixed(1)}с (${length.toFixed(1)}с)`;
+      if (scrubber) {
+        scrubber.min = String(start);
+        scrubber.max = String(end);
+      }
+
+      if (scrubTargetSec !== null) {
+        const clamped = Math.max(0, Math.min(dur, scrubTargetSec));
+        state.currentTime = clamped;
+        if (scrubber) scrubber.value = clamped.toFixed(2);
+        if (!state.isDemoMode && sourceVideo.readyState >= 1) {
+          try { sourceVideo.currentTime = clamped; } catch (_) {}
+        }
+      }
+    }
+
+    function syncReadyTrimUI(scrubTargetSec = null) {
+      const dur = Math.max(0.5, Number((readyTrimDuration || 8.0).toFixed(1)));
+      const minGap = Math.min(0.6, dur * 0.2);
+      readyTrimStartSec = Number(Math.max(0, Math.min(readyTrimStartSec, dur - minGap)).toFixed(1));
+      readyTrimEndSec = Number(Math.max(readyTrimStartSec + minGap, Math.min(readyTrimEndSec, dur)).toFixed(1));
+
+      const leftPct = Math.max(0, Math.min(100, (readyTrimStartSec / dur) * 100));
+      const rightPct = Math.max(0, Math.min(100, (readyTrimEndSec / dur) * 100));
+
+      const maskLeft = document.getElementById("ready-trim-mask-left");
+      const maskRight = document.getElementById("ready-trim-mask-right");
+      const selBox = document.getElementById("ready-trim-selection");
+      const handleLeft = document.getElementById("ready-trim-handle-left");
+      const handleRight = document.getElementById("ready-trim-handle-right");
+
+      if (maskLeft) maskLeft.style.width = `${leftPct}%`;
+      if (maskRight) maskRight.style.width = `${100 - rightPct}%`;
+      if (selBox) {
+        selBox.style.left = `${leftPct}%`;
+        selBox.style.right = `${100 - rightPct}%`;
+      }
+      if (handleLeft) handleLeft.style.left = `${leftPct}%`;
+      if (handleRight) handleRight.style.left = `${rightPct}%`;
+
+      const startVal = document.getElementById("ready-trim-start-val");
+      const endVal = document.getElementById("ready-trim-end-val");
+      const pill = document.getElementById("ready-trim-range-pill");
+      if (startVal) startVal.textContent = `${readyTrimStartSec.toFixed(1)} с`;
+      if (endVal) endVal.textContent = `${readyTrimEndSec.toFixed(1)} с`;
+      if (pill) pill.textContent = `${readyTrimStartSec.toFixed(1)}с — ${readyTrimEndSec.toFixed(1)}с (${(readyTrimEndSec - readyTrimStartSec).toFixed(1)}с)`;
+
+      if (scrubTargetSec !== null && readyTrimVideo) {
+        const clamped = Math.max(0, Math.min(dur, scrubTargetSec));
+        const badge = document.getElementById("ready-trim-scrub-badge");
+        if (badge) badge.textContent = `Кадр: ${clamped.toFixed(1)} с`;
+        if (readyTrimVideo.readyState >= 1) {
+          try { readyTrimVideo.currentTime = clamped; } catch (_) {}
+        }
+      }
+    }
+
+    function loadReadyFileIntoTrimmer(idx) {
+      const file = state.generatedFiles[idx];
+      if (!file || !readyTrimVideo) return;
+      selectedReadyFileIdx = idx;
+      const lbl = document.getElementById("ready-trim-file-label");
+      if (lbl) lbl.textContent = file.fileName;
+
+      readyTrimVideo.src = file.url;
+      readyTrimVideo.load();
+      readyTrimVideo.onloadedmetadata = () => {
+        const rawDur = Number.isFinite(readyTrimVideo.duration) && readyTrimVideo.duration > 0
+          ? readyTrimVideo.duration
+          : getEffectiveTrimRange().length;
+        readyTrimDuration = Number(Math.max(0.8, Math.min(120, rawDur)).toFixed(1));
+        readyTrimStartSec = 0;
+        readyTrimEndSec = readyTrimDuration;
+        syncReadyTrimUI(0);
+        buildFilmstripInto(document.getElementById("ready-trim-filmstrip"), file.url, readyTrimDuration);
+      };
+    }
+
+    function getBestRecordingConfig(targetW, targetH) {
+      const mimeCandidates = [
+        "video/mp4;codecs=avc1.640028,mp4a.40.2",
+        "video/mp4;codecs=avc1.640028",
+        "video/mp4;codecs=avc1.4D4028,mp4a.40.2",
+        "video/mp4;codecs=avc1.4D4028",
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4;codecs=avc1",
+        "video/mp4",
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm"
+      ];
+      const mimeType = mimeCandidates.find(m => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+      const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+      const pixels = targetW * targetH;
+      const videoBitsPerSecond = Math.min(65_000_000, Math.max(45_000_000, Math.round(pixels * 22)));
+      return { mimeType, ext, videoBitsPerSecond };
+    }
+
+    async function exportTrimmedReadyClip() {
+      if (!accessState.isUnlocked) {
+        openAccessGateModal("Чтобы скачать видео, нужно купить тариф PRO");
+        return;
+      }
+
+      const file = state.generatedFiles[selectedReadyFileIdx];
+      if (!file || !readyTrimVideo) return;
+      const start = readyTrimStartSec;
+      const end = readyTrimEndSec;
+      const clipLen = Math.max(0.5, end - start);
+
+      showToast("Сохраняю обрезанный фрагмент в максимальном качестве...", "info");
+      const w = readyTrimVideo.videoWidth || 1080;
+      const h = readyTrimVideo.videoHeight || 1920;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d", { alpha: false, desynchronized: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      const useManualFramePush = typeof c.captureStream === "function";
+      const stream = useManualFramePush ? c.captureStream(0) : c.captureStream(60);
+      const videoTrack = stream.getVideoTracks()[0] || null;
+      const pushFrame = () => {
+        if (videoTrack && typeof videoTrack.requestFrame === "function") {
+          try { videoTrack.requestFrame(); } catch (_) {}
+        }
+      };
+
+      const { mimeType, ext, videoBitsPerSecond } = getBestRecordingConfig(w, h);
+      const rec = mimeType
+        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond })
+        : new MediaRecorder(stream, { videoBitsPerSecond });
+      const chunks = [];
+      rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+      readyTrimVideo.pause();
+      readyTrimVideo.currentTime = start;
+      await new Promise(res => { readyTrimVideo.onseeked = res; setTimeout(res, 250); });
+      ctx.drawImage(readyTrimVideo, 0, 0, w, h);
+      await readyTrimVideo.play().catch(() => {});
+
+      rec.start(100);
+      pushFrame();
+      const t0 = performance.now();
+      await new Promise(res => {
+        let done = false;
+        let vfcId = null;
+        let fallbackId = null;
+
+        const finishTrim = () => {
+          if (done) return;
+          done = true;
+          if (vfcId !== null && typeof readyTrimVideo.cancelVideoFrameCallback === "function") {
+            try { readyTrimVideo.cancelVideoFrameCallback(vfcId); } catch (_) {}
+          }
+          if (fallbackId) clearInterval(fallbackId);
+          readyTrimVideo.pause();
+          if (rec.state !== "inactive") {
+            try { rec.requestData(); } catch (_) {}
+            rec.onstop = res;
+            rec.stop();
+          } else {
+            res();
+          }
+        };
+
+        if (typeof readyTrimVideo.requestVideoFrameCallback === "function") {
+          const onFrame = () => {
+            if (done) return;
+            ctx.drawImage(readyTrimVideo, 0, 0, w, h);
+            pushFrame();
+            const elapsed = (performance.now() - t0) / 1000;
+            if (elapsed >= clipLen || readyTrimVideo.currentTime >= end - 0.02 || readyTrimVideo.ended) {
+              finishTrim();
+            } else {
+              vfcId = readyTrimVideo.requestVideoFrameCallback(onFrame);
+            }
+          };
+          vfcId = readyTrimVideo.requestVideoFrameCallback(onFrame);
+          fallbackId = setInterval(() => {
+            if ((performance.now() - t0) / 1000 >= clipLen + 0.25) finishTrim();
+          }, 120);
+        } else {
+          fallbackId = setInterval(() => {
+            ctx.drawImage(readyTrimVideo, 0, 0, w, h);
+            pushFrame();
+            const elapsed = (performance.now() - t0) / 1000;
+            if (elapsed >= clipLen || readyTrimVideo.currentTime >= end - 0.02 || readyTrimVideo.ended) {
+              finishTrim();
+            }
+          }, 1000 / 60);
+        }
+      });
+
+      const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const outName = file.fileName.replace(/\.[^.]+$/, `_trim_${start.toFixed(1)}-${end.toFixed(1)}s.${ext}`);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = outName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Обрезанное видео скачано в исходном качестве!", "success");
+    }
+
+    // --- ГЕНЕРАЦИЯ УНИКАЛЬНЫХ ОТПЕЧАТКОВ ДЛЯ КОПИЙ ---
+    function rebuildCopyBlueprints() {
+      const count = state.variationsPerHook || 5;
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const seed = i + 1;
+        const zoom = state.uniquification.zoom
+          ? Number((1.018 + ((seed * 0.011 + Math.random() * 0.012) % 0.047)).toFixed(3))
+          : 1.0;
+        const panX = state.uniquification.zoom ? Math.round((Math.random() - 0.5) * 16) : 0;
+        const panY = state.uniquification.zoom ? Math.round((Math.random() - 0.5) * 20) : 0;
+        const tiltDeg = state.uniquification.tilt
+          ? Number(((Math.random() - 0.5) * 1.1).toFixed(2))
+          : 0;
+        const hueDeg = state.uniquification.color
+          ? Number(((Math.random() - 0.5) * 6).toFixed(1))
+          : 0;
+        const brightness = state.uniquification.color
+          ? Number((0.985 + Math.random() * 0.035).toFixed(3))
+          : 1.0;
+        const contrast = state.uniquification.color
+          ? Number((0.99 + Math.random() * 0.035).toFixed(3))
+          : 1.0;
+        const speed = state.uniquification.speed
+          ? Number((0.985 + Math.random() * 0.039).toFixed(3))
+          : 1.0;
+        const trimStart = state.uniquification.speed
+          ? Number((Math.random() * 0.14).toFixed(2))
+          : 0;
+        const overlayJitterX = state.uniquification.audio ? Number(((Math.random() - 0.5) * 1.4).toFixed(2)) : 0;
+        const overlayJitterY = state.uniquification.audio ? Number(((Math.random() - 0.5) * 1.4).toFixed(2)) : 0;
+        const grainSeed = Math.floor(1000 + Math.random() * 9000);
+        const hashId = Math.floor(0x1000 + Math.random() * 0xEFFF).toString(16).toUpperCase();
+
+        list.push({
+          copyIndex: i,
+          zoom,
+          panX,
+          panY,
+          tiltDeg,
+          hueDeg,
+          brightness,
+          contrast,
+          speed,
+          trimStart,
+          overlayJitterX,
+          overlayJitterY,
+          grainSeed,
+          hashId
+        });
+      }
+      state.copyBlueprints = list;
+      if (state.activeCopyIdx >= list.length) {
+        state.activeCopyIdx = 0;
+      }
+      renderCopyInspector();
+    }
+
+    function updateUniquenessScore() {
+      const enabledCount = Object.values(state.uniquification).filter(Boolean).length;
+      const pct = enabledCount === 0 ? 12.0 : Math.min(99.9, 84.5 + enabledCount * 2.5 + (state.variationsPerHook >= 5 ? 0.4 : 0));
+      const pill = document.getElementById("uniqueness-score-pill");
+      if (pill) pill.textContent = `Уникальность ${pct.toFixed(1)}%`;
+    }
+
+    function renderCopyInspector() {
+      const container = document.getElementById("preview-copy-pills");
+      if (!container) return;
+      container.innerHTML = state.copyBlueprints.map((bp, idx) => {
+        const active = idx === state.activeCopyIdx;
+        return `
+          <button type="button" data-copy-idx="${idx}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums transition ${
+            active
+              ? "bg-[#161B26] text-white shadow-2xs"
+              : "bg-[#E7F0FA] hover:bg-[#DCE8F7] text-[#161B26]"
+          }">
+            Копия #${idx + 1}
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("button[data-copy-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeCopyIdx = parseInt(btn.dataset.copyIdx, 10);
+          renderCopyInspector();
+        });
+      });
+
+      const bp = getActiveCopyBlueprint();
+      if (bp) {
+        document.getElementById("tel-zoom-tilt").textContent = `${bp.zoom.toFixed(2)}x • ${bp.tiltDeg >= 0 ? "+" : ""}${bp.tiltDeg}°`;
+        document.getElementById("tel-color-speed").textContent = `${bp.hueDeg >= 0 ? "+" : ""}${bp.hueDeg}° • ${bp.speed.toFixed(2)}x`;
+        document.getElementById("tel-hash").textContent = `#${bp.hashId}`;
+      }
+    }
+
+    // --- ОТРИСОВКА КАДРА НА CANVAS (1080×1920) ---
+    function drawDemoBackground(ctx, w, h, t) {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      const shift = Math.sin(t * 0.6) * 0.08;
+      grad.addColorStop(0, "#1E2F54");
+      grad.addColorStop(Math.max(0.15, Math.min(0.85, 0.48 + shift)), "#365B96");
+      grad.addColorStop(1, "#121A2B");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 4; i++) {
+        const cx = w * (0.25 + 0.5 * ((Math.sin(t * (0.4 + i * 0.13) + i * 2) + 1) / 2));
+        const cy = h * (0.2 + 0.6 * ((Math.cos(t * (0.35 + i * 0.11) + i) + 1) / 2));
+        const r = 240 + i * 55;
+        const rad = ctx.createRadialGradient(cx, cy, 10, cx, cy, r);
+        rad.addColorStop(0, i % 2 === 0 ? "rgba(125, 211, 252, 0.24)" : "rgba(196, 181, 253, 0.18)");
+        rad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.lineWidth = 2;
+      const waveY = h * 0.64 + Math.sin(t * 1.4) * 18;
+      ctx.beginPath();
+      ctx.moveTo(0, waveY);
+      ctx.bezierCurveTo(w * 0.33, waveY - 45, w * 0.66, waveY + 45, w, waveY);
+      ctx.stroke();
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = String(text || "").split("\n");
+      const lines = [];
+      paragraphs.forEach(para => {
+        const words = para.split(/\s+/).filter(Boolean);
+        if (words.length === 0) {
+          lines.push("");
+          return;
+        }
+        let current = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const testLine = `${current} ${words[i]}`;
+          if (ctx.measureText(testLine).width <= maxWidth) {
+            current = testLine;
+          } else {
+            lines.push(current);
+            current = words[i];
+          }
+        }
+        lines.push(current);
+      });
+      return lines;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function renderCompositeFrame(ctx, variant, blueprint, timeSec, recordBounds = false) {
+      const W = 1080;
+      const H = 1920;
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      ctx.save();
+      ctx.translate(W / 2 + (blueprint.panX || 0), H / 2 + (blueprint.panY || 0));
+      ctx.rotate(((blueprint.tiltDeg || 0) * Math.PI) / 180);
+      const z = blueprint.zoom || 1.0;
+      ctx.scale(z, z);
+      ctx.translate(-W / 2, -H / 2);
+
+      if (state.uniquification.color) {
+        ctx.filter = `hue-rotate(${blueprint.hueDeg || 0}deg) brightness(${blueprint.brightness || 1}) contrast(${blueprint.contrast || 1})`;
+      } else {
+        ctx.filter = "none";
+      }
+
+      if (!state.isDemoMode && sourceVideo.readyState >= 2) {
+        const vw = sourceVideo.videoWidth || W;
+        const vh = sourceVideo.videoHeight || H;
+        const scale = Math.max(W / vw, H / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        ctx.drawImage(sourceVideo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      } else {
+        drawDemoBackground(ctx, W, H, timeSec);
+      }
+      ctx.restore();
+
+      if (state.uniquification.grain) {
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.018)";
+        const frameTick = Math.floor(timeSec * 24) + (blueprint.grainSeed || 17);
+        for (let i = 0; i < 28; i++) {
+          const gx = ((frameTick * 97 + i * 313) % 1040) + 20;
+          const gy = ((frameTick * 53 + i * 617) % 1880) + 20;
+          ctx.fillRect(gx, gy, 3, 3);
+        }
+        ctx.restore();
+      }
+
+      const hookText = (variant.text || "").trim();
+      if (hookText) {
+        ctx.save();
+        const scaledFontSize = Math.round((variant.fontSize || 42) * 1.48);
+        ctx.font = `700 ${scaledFontSize}px "${variant.fontFamily}", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const sideSafeMargin = 160;
+        const maxBoxWidth = W - sideSafeMargin * 2;
+        const padX = 36;
+        const padY = 22;
+        const lines = wrapTextLines(ctx, hookText, maxBoxWidth - padX * 2);
+        const lineHeight = Math.round(scaledFontSize * 1.24);
+
+        let maxLineW = 0;
+        lines.forEach(line => {
+          const w = ctx.measureText(line).width;
+          if (w > maxLineW) maxLineW = w;
+        });
+
+        const boxW = Math.min(maxBoxWidth, Math.max(220, maxLineW + padX * 2));
+        const boxH = lines.length * lineHeight + padY * 2;
+
+        const jitterXPx = ((blueprint.overlayJitterX || 0) / 100) * W;
+        const centerX = W / 2 + Math.max(-8, Math.min(8, jitterXPx));
+        const effYPct = Math.max(16, Math.min(76, variant.y + (blueprint.overlayJitterY || 0)));
+        const centerY = Math.max(250 + boxH / 2, Math.min(H - 360 - boxH / 2, (effYPct / 100) * H));
+
+        if (recordBounds) {
+          state.lastHookBounds = {
+            xPct: (centerX / W) * 100,
+            yPct: (centerY / H) * 100,
+            wPct: (boxW / W) * 100,
+            hPct: (boxH / H) * 100
+          };
+        }
+
+        if (variant.hasBg) {
+          ctx.fillStyle = hexToRgba(variant.bgColor || "#FFFFFF", variant.bgOpacity ?? 0.94);
+          ctx.shadowColor = "rgba(0, 0, 0, 0.16)";
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetY = 8;
+          drawRoundedRect(ctx, centerX - boxW / 2, centerY - boxH / 2, boxW, boxH, 28);
+          ctx.fill();
+          ctx.shadowColor = "transparent";
+        } else {
+          ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 4;
+        }
+
+        ctx.fillStyle = variant.textColor || "#161B26";
+        const startTextY = centerY - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, centerX, startTextY + idx * lineHeight);
+        });
+        ctx.restore();
+      } else if (recordBounds) {
+        state.lastHookBounds = null;
+      }
+
+      (variant.overlays || []).forEach(ov => {
+        if (timeSec < ov.start || timeSec > ov.end) return;
+        ctx.save();
+        const ox = ((Math.max(14, Math.min(76, ov.x + (blueprint.overlayJitterX || 0))) / 100) * W);
+        const oy = ((Math.max(14, Math.min(78, ov.y + (blueprint.overlayJitterY || 0))) / 100) * H);
+        const sc = ov.scale || 1.0;
+
+        if (ov.type === "emoji") {
+          const size = Math.round(120 * sc);
+          ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(0,0,0,0.25)";
+          ctx.shadowBlur = 16;
+          ctx.fillText(ov.content || "🔥", ox, oy);
+        }
+        ctx.restore();
+      });
+
+      if (state.subtitlesEnabled && Array.isArray(state.subtitles) && state.subtitles.length > 0) {
+        const activeSub = state.subtitles.find(s => timeSec >= s.start && timeSec <= s.end);
+        if (activeSub && activeSub.text) {
+          ctx.save();
+          ctx.font = `700 46px "Inter", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const subLines = wrapTextLines(ctx, activeSub.text, 720);
+          const subLineH = 58;
+          let maxW = 0;
+          subLines.forEach(l => {
+            const w = ctx.measureText(l).width;
+            if (w > maxW) maxW = w;
+          });
+          const boxW = Math.min(760, maxW + 48);
+          const boxH = subLines.length * subLineH + 28;
+          const cx = W / 2;
+          const cy = H * 0.72;
+
+          ctx.fillStyle = "rgba(18, 18, 20, 0.82)";
+          drawRoundedRect(ctx, cx - boxW / 2, cy - boxH / 2, boxW, boxH, 20);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          const firstY = cy - ((subLines.length - 1) * subLineH) / 2;
+          subLines.forEach((l, idx) => {
+            ctx.fillText(l, cx, firstY + idx * subLineH);
+          });
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // --- ЦИКЛ ЖИВОГО ПРЕВЬЮ ---
+    let lastRafTime = performance.now();
+    function previewLoop(now) {
+      const dt = (now - lastRafTime) / 1000;
+      lastRafTime = now;
+      const trim = state.isDemoMode
+        ? { start: 0, end: state.videoDuration, length: state.videoDuration }
+        : getEffectiveTrimRange();
+
+      if (state.isPlaying && !state.isRendering) {
+        if (!state.isDemoMode && sourceVideo.readyState >= 2) {
+          let cur = sourceVideo.currentTime || 0;
+          if (cur < trim.start || cur >= trim.end) {
+            try { sourceVideo.currentTime = trim.start; } catch (_) {}
+            cur = trim.start;
+          }
+          state.currentTime = cur;
+        } else {
+          state.currentTime += dt;
+          if (state.currentTime < trim.start || state.currentTime >= trim.end) {
+            state.currentTime = trim.start;
+          }
+        }
+        const scrubber = document.getElementById("timeline-scrubber");
+        if (scrubber) scrubber.value = state.currentTime.toFixed(2);
+      }
+
+      const tc = document.getElementById("preview-timecode");
+      if (tc) {
+        tc.textContent = `00:${state.currentTime.toFixed(1).padStart(4, "0")} / 00:${trim.end.toFixed(1).padStart(4, "0")}`;
+      }
+
+      if (!state.isRendering) {
+        const variant = getActiveVariant();
+        const blueprint = getActiveCopyBlueprint();
+        renderCompositeFrame(previewCtx, variant, blueprint, state.currentTime, true);
+      }
+
+      requestAnimationFrame(previewLoop);
+    }
+
+    // --- ПАКЕТНЫЙ РЕНДЕР ВСЕХ КОПИЙ В ВЫСОКОМ КАЧЕСТВЕ ---
+    async function renderSingleClip(variant, blueprint) {
+      const targetW = (!state.isDemoMode && sourceVideo.videoWidth && sourceVideo.videoHeight)
+        ? Math.min(2160, sourceVideo.videoWidth)
+        : 1080;
+      const targetH = (!state.isDemoMode && sourceVideo.videoWidth && sourceVideo.videoHeight)
+        ? Math.min(3840, sourceVideo.videoHeight)
+        : 1920;
+
+      const renderCanvas = document.createElement("canvas");
+      renderCanvas.width = targetW;
+      renderCanvas.height = targetH;
+      const rCtx = renderCanvas.getContext("2d", { alpha: false, desynchronized: true });
+      rCtx.imageSmoothingEnabled = true;
+      rCtx.imageSmoothingQuality = "high";
+
+      const useManualFramePush = typeof renderCanvas.captureStream === "function";
+      const stream = useManualFramePush ? renderCanvas.captureStream(0) : renderCanvas.captureStream(60);
+      const videoTrack = stream.getVideoTracks()[0] || null;
+
+      const pushCleanFrame = () => {
+        if (videoTrack && typeof videoTrack.requestFrame === "function") {
+          try { videoTrack.requestFrame(); } catch (_) {}
+        }
+      };
+
+      const { mimeType, ext, videoBitsPerSecond } = getBestRecordingConfig(targetW, targetH);
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond })
+        : new MediaRecorder(stream, { videoBitsPerSecond });
+
+      const chunks = [];
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      const trimRange = state.isDemoMode
+        ? { start: 0, end: state.videoDuration, length: state.videoDuration }
+        : getEffectiveTrimRange();
+      const speed = blueprint.speed || 1.0;
+      const microTrim = Math.min(blueprint.trimStart || 0, Math.max(0, (trimRange.end - trimRange.start) * 0.08));
+      const trimStart = Number(Math.min(trimRange.end - 0.8, trimRange.start + microTrim).toFixed(2));
+      const trimEnd = trimRange.end;
+      const effectiveDuration = Math.max(1.0, (trimEnd - trimStart) / speed);
+
+      if (!state.isDemoMode && sourceVideo.src) {
+        try {
+          sourceVideo.pause();
+          sourceVideo.playbackRate = speed;
+          sourceVideo.currentTime = trimStart;
+          await new Promise(res => {
+            let done = false;
+            const finish = () => {
+              if (!done) {
+                done = true;
+                res();
+              }
+            };
+            sourceVideo.addEventListener("seeked", finish, { once: true });
+            setTimeout(finish, 300);
+          });
+          renderCompositeFrame(rCtx, variant, blueprint, trimStart, false);
+          await sourceVideo.play().catch(() => {});
+        } catch (_) {}
+      } else {
+        renderCompositeFrame(rCtx, variant, blueprint, trimStart, false);
+      }
+
+      return new Promise(resolve => {
+        let finished = false;
+        let vfcHandle = null;
+        let fallbackTimer = null;
+
+        const stopRecordingSafely = () => {
+          if (finished) return;
+          finished = true;
+          if (vfcHandle !== null && typeof sourceVideo.cancelVideoFrameCallback === "function") {
+            try { sourceVideo.cancelVideoFrameCallback(vfcHandle); } catch (_) {}
+          }
+          if (fallbackTimer) clearInterval(fallbackTimer);
+          if (recorder.state !== "inactive") {
+            try { recorder.requestData(); } catch (_) {}
+            recorder.stop();
+          }
+        };
+
+        recorder.onstop = () => {
+          if (!state.isDemoMode) {
+            sourceVideo.pause();
+            sourceVideo.playbackRate = 1.0;
+          }
+          const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+          const url = URL.createObjectURL(blob);
+          resolve({ blob, url, ext });
+        };
+
+        recorder.start(100);
+        pushCleanFrame();
+        const startPerf = performance.now();
+
+        if (!state.isDemoMode && typeof sourceVideo.requestVideoFrameCallback === "function") {
+          const onVideoFrame = (_now, metadata) => {
+            if (finished) return;
+            if (state.cancelRenderRequested) {
+              stopRecordingSafely();
+              return;
+            }
+            const mediaTime = metadata && typeof metadata.mediaTime === "number"
+              ? metadata.mediaTime
+              : (sourceVideo.currentTime || trimStart);
+            const elapsed = (performance.now() - startPerf) / 1000;
+
+            renderCompositeFrame(rCtx, variant, blueprint, mediaTime, false);
+            pushCleanFrame();
+
+            if (elapsed >= effectiveDuration || sourceVideo.ended || mediaTime >= trimEnd - 0.02) {
+              stopRecordingSafely();
+            } else {
+              vfcHandle = sourceVideo.requestVideoFrameCallback(onVideoFrame);
+            }
+          };
+          vfcHandle = sourceVideo.requestVideoFrameCallback(onVideoFrame);
+          fallbackTimer = setInterval(() => {
+            if ((performance.now() - startPerf) / 1000 >= effectiveDuration + 0.25) {
+              stopRecordingSafely();
+            }
+          }, 120);
+        } else {
+          const frameIntervalMs = 1000 / 60;
+          fallbackTimer = setInterval(() => {
+            if (finished) return;
+            if (state.cancelRenderRequested) {
+              stopRecordingSafely();
+              return;
+            }
+            const elapsed = (performance.now() - startPerf) / 1000;
+            const virtualTime = Math.min(
+              trimEnd,
+              !state.isDemoMode
+                ? (sourceVideo.currentTime || (trimStart + elapsed * speed))
+                : (trimStart + elapsed * speed)
+            );
+
+            renderCompositeFrame(rCtx, variant, blueprint, virtualTime, false);
+            pushCleanFrame();
+
+            if (elapsed >= effectiveDuration || virtualTime >= trimEnd - 0.02) {
+              stopRecordingSafely();
+            }
+          }, frameIntervalMs);
+        }
+      });
+    }
+
+    async function startBatchRender() {
+      if (state.isRendering) return;
+
+      if (!state.variants.length) {
+        showToast("Сначала добавьте хотя бы 1 хук или импортируйте AI-сценарий", "error");
+        return;
+      }
+
+      if (!accessState.isUnlocked && accessState.freeTrialUsed) {
+        openAccessGateModal("Бесплатная пробная генерация уже выполнена. Чтобы скачать видео и создавать новые партии, нужно купить тариф PRO");
+        return;
+      }
+
+      const blueprintsToRender = state.copyBlueprints;
+      state.isRendering = true;
+      state.cancelRenderRequested = false;
+
+      const wasPlaying = state.isPlaying;
+      state.isPlaying = false;
+      if (!state.isDemoMode) sourceVideo.pause();
+
+      const progressBox = document.getElementById("render-progress-box");
+      const progressBar = document.getElementById("render-progress-bar");
+      const statusText = document.getElementById("render-status-text");
+      const percentText = document.getElementById("render-percent-text");
+      progressBox.classList.remove("hidden");
+
+      state.generatedFiles.forEach(f => URL.revokeObjectURL(f.url));
+      state.generatedFiles = [];
+
+      const totalJobs = state.variants.length * blueprintsToRender.length;
+      let completed = 0;
+
+      for (let hIdx = 0; hIdx < state.variants.length; hIdx++) {
+        const variant = state.variants[hIdx];
+        for (let cIdx = 0; cIdx < blueprintsToRender.length; cIdx++) {
+          if (state.cancelRenderRequested) break;
+          const bp = blueprintsToRender[cIdx];
+          const pct = Math.round((completed / totalJobs) * 100);
+          progressBar.style.width = `${pct}%`;
+          percentText.textContent = `${pct}%`;
+          statusText.textContent = `Рендер: Хук #${hIdx + 1} • Копия #${cIdx + 1} из ${blueprintsToRender.length} (#${bp.hashId})`;
+
+          const { url, ext } = await renderSingleClip(variant, bp);
+          if (state.cancelRenderRequested) break;
+
+          const fileName = `hooklab_${String(hIdx + 1).padStart(2, "0")}_copy_${String(cIdx + 1).padStart(2, "0")}_${bp.hashId.toLowerCase()}.${ext}`;
+          state.generatedFiles.push({
+            hookIdx: hIdx,
+            hookText: variant.text,
+            copyIdx: cIdx,
+            hashId: bp.hashId,
+            fileName,
+            url
+          });
+          completed++;
+        }
+        if (state.cancelRenderRequested) break;
+      }
+
+      state.isRendering = false;
+      state.isPlaying = wasPlaying;
+      if (!state.isDemoMode && wasPlaying) sourceVideo.play().catch(() => {});
+
+      progressBar.style.width = "100%";
+      percentText.textContent = "100%";
+      setTimeout(() => progressBox.classList.add("hidden"), 700);
+
+      if (!state.cancelRenderRequested && !accessState.isUnlocked && state.generatedFiles.length > 0) {
+        accessState.freeTrialUsed = true;
+        try {
+          localStorage.setItem(ACCESS_CONFIG.freeTrialUsedKey, "1");
+        } catch (_) {}
+      }
+
+      renderGeneratedFilesList();
+      if (state.cancelRenderRequested) {
+        showToast("Генерация остановлена", "info");
+      } else if (!accessState.isUnlocked) {
+        showToast("Пробная генерация готова! Чтобы скачать видео, нужно купить тариф PRO", "info");
+      } else {
+        showToast(`Готово ${state.generatedFiles.length} уникальных видео без потери качества`, "success");
+      }
+    }
+
+    function renderGeneratedFilesList() {
+      const emptyEl = document.getElementById("output-empty");
+      const wrapEl = document.getElementById("output-list-wrapper");
+      const listEl = document.getElementById("output-files-list");
+      const countEl = document.getElementById("ready-count");
+      const lockBanner = document.getElementById("demo-download-lock-banner");
+      const downloadAllBtn = document.getElementById("btn-download-all");
+
+      if (state.generatedFiles.length === 0) {
+        emptyEl.classList.remove("hidden");
+        wrapEl.classList.add("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      wrapEl.classList.remove("hidden");
+      countEl.textContent = state.generatedFiles.length;
+
+      const isPro = accessState.isUnlocked;
+      if (lockBanner) lockBanner.classList.toggle("hidden", isPro);
+      if (downloadAllBtn) {
+        downloadAllBtn.textContent = isPro ? "Скачать все по очереди" : "Скачать (нужен тариф PRO)";
+      }
+
+      const grouped = new Map();
+      state.generatedFiles.forEach(file => {
+        if (!grouped.has(file.hookIdx)) grouped.set(file.hookIdx, []);
+        grouped.get(file.hookIdx).push(file);
+      });
+
+      listEl.innerHTML = Array.from(grouped.entries()).map(([hIdx, files]) => `
+        <div class="bg-[#E7F0FA] border border-black/[0.06] rounded-[16px] p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[12px] font-semibold text-[#161B26] truncate">
+              Хук #${hIdx + 1}: «${escapeHtml(files[0].hookText)}»
+            </p>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-black/[0.06] text-[11px] font-medium text-[#5C6D82] shrink-0 tabular-nums">
+              ${files.length} копий
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${files.map(f => {
+              const globalIdx = state.generatedFiles.indexOf(f);
+              const actionHtml = isPro
+                ? `<a href="${f.url}" download="${f.fileName}" class="font-semibold text-[#0071E3] shrink-0">Скачать</a>`
+                : `<button type="button" data-locked-download="1" class="font-semibold text-[#0071E3] hover:underline shrink-0 flex items-center gap-1" title="Чтобы скачать видео, нужно купить тариф PRO"><span>🔒 Тариф PRO</span></button>`;
+              return `
+              <div class="flex items-center justify-between gap-1.5 bg-white hover:bg-[#0071E3]/[0.05] border border-black/[0.06] hover:border-[#0071E3] rounded-[10px] px-2.5 py-1.5 text-[11.5px] transition">
+                <button type="button" data-trim-ready-idx="${globalIdx}" class="font-mono text-[#161B26] hover:text-[#0071E3] truncate text-left flex-1" title="Посмотреть в окне ниже">${escapeHtml(f.fileName)}</button>
+                ${actionHtml}
+              </div>
+            `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("button[data-trim-ready-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          loadReadyFileIntoTrimmer(parseInt(btn.dataset.trimReadyIdx, 10));
+        });
+      });
+
+      listEl.querySelectorAll("button[data-locked-download]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openAccessGateModal("Чтобы скачать видео, нужно купить тариф PRO");
+        });
+      });
+
+      loadReadyFileIntoTrimmer(0);
+    }
+
+    function renderHooksList() {
+      const container = document.getElementById("hooks-list-container");
+      if (!container) return;
+
+      if (!state.variants.length) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 bg-[#E7F0FA]/65 rounded-[14px] border border-dashed border-black/[0.12] space-y-2.5">
+            <p class="text-[13px] font-medium text-[#161B26]">Список хуков пока пуст</p>
+            <p class="text-[12px] text-[#5C6D82]">Нажмите «+ Добавить хук», вставьте список текстов или импортируйте готовый сценарий из ИИ (до ${MAX_HOOKS_PER_BATCH} хуков за раз)</p>
+            <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" id="btn-empty-add-hook" class="px-3.5 py-1.5 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-[12px] font-medium transition">
+                + Добавить первый хук
+              </button>
+              <button type="button" id="btn-empty-import-ai" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#E7F0FA] border border-black/[0.1] text-[#161B26] text-[12px] font-medium transition">
+                Импорт AI-сценария
+              </button>
+            </div>
+          </div>
+        `;
+        const emptyAddBtn = document.getElementById("btn-empty-add-hook");
+        if (emptyAddBtn) {
+          emptyAddBtn.addEventListener("click", () => {
+            document.getElementById("btn-add-hook").click();
+          });
+        }
+        const emptyAiBtn = document.getElementById("btn-empty-import-ai");
+        if (emptyAiBtn) {
+          emptyAiBtn.addEventListener("click", () => {
+            document.getElementById("btn-open-ai-modal").click();
+          });
+        }
+        return;
+      }
+
+      container.innerHTML = state.variants.map((v, idx) => {
+        const active = idx === state.activeHookIdx;
+        return `
+          <div data-hook-card="${idx}" class="group flex items-center gap-2.5 p-2.5 rounded-[14px] border transition cursor-pointer ${
+            active
+              ? "bg-white border-[#0071E3] shadow-xs"
+              : "bg-[#E7F0FA]/80 hover:bg-[#E7F0FA] border-black/[0.05]"
+          }">
+            <span class="w-6 h-6 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums ${
+              active ? "bg-[#0071E3] text-white" : "bg-white text-[#161B26] border border-black/[0.08]"
+            }">
+              ${idx + 1}
+            </span>
+            <input
+              type="text"
+              data-hook-input="${idx}"
+              value="${escapeHtml(v.text)}"
+              placeholder="Введите текст хука #${idx + 1}..."
+              class="flex-1 min-w-0 bg-transparent text-[13px] font-medium text-[#161B26] outline-none"
+            />
+            <span class="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-white border border-black/[0.06] text-[10px] font-medium text-[#5C6D82] shrink-0">
+              ${escapeHtml(v.fontFamily)}
+            </span>
+            ${v.overlays.length > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#28A745]/15 text-[#1E7E34] text-[10px] font-semibold shrink-0 tabular-nums">+${v.overlays.length}</span>` : ""}
+            <button type="button" data-del-hook="${idx}" class="opacity-80 sm:opacity-0 sm:group-hover:opacity-100 w-6 h-6 rounded-full hover:bg-[#FF3B30]/10 text-[#5C6D82] hover:text-[#FF3B30] flex items-center justify-center text-[11px] transition shrink-0" title="Удалить вариант">
+              ✕
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("div[data-hook-card]").forEach(card => {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button[data-del-hook]")) return;
+          const idx = parseInt(card.dataset.hookCard, 10);
+          if (idx !== state.activeHookIdx) {
+            state.activeHookIdx = idx;
+            syncAllUIWithActiveVariant();
+          }
+        });
+      });
+
+      container.querySelectorAll("input[data-hook-input]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const idx = parseInt(inp.dataset.hookInput, 10);
+          state.variants[idx].text = inp.value;
+          if (idx === state.activeHookIdx) {
+            document.getElementById("active-hook-text").value = inp.value;
+          }
+        });
+      });
+
+      container.querySelectorAll("button[data-del-hook]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = parseInt(btn.dataset.delHook, 10);
+          state.variants.splice(idx, 1);
+          if (state.activeHookIdx >= state.variants.length) {
+            state.activeHookIdx = Math.max(0, state.variants.length - 1);
+          }
+          syncAllUIWithActiveVariant();
+        });
+      });
+    }
+
+    function updateBatchCounters() {
+      const hCount = state.variants.length;
+      const mult = state.variationsPerHook || 5;
+      const total = hCount * mult;
+      const formula = `${hCount} ${hCount === 1 ? "хук" : hCount >= 2 && hCount <= 4 ? "хука" : "хуков"} × ${mult} копий = ${total} видео`;
+
+      const headerFormula = document.getElementById("header-formula-pill");
+      const topCount = document.getElementById("top-count-label");
+      const topCountMobile = document.getElementById("top-count-label-mobile");
+      const batchBadge = document.getElementById("batch-formula-badge");
+      const renderBtnCount = document.getElementById("render-btn-count");
+      const limitPill = document.getElementById("hooks-limit-pill");
+
+      if (headerFormula) headerFormula.textContent = formula;
+      if (topCount) topCount.textContent = total;
+      if (topCountMobile) topCountMobile.textContent = total;
+      if (batchBadge) batchBadge.textContent = formula;
+      if (renderBtnCount) renderBtnCount.textContent = total;
+      if (limitPill) {
+        limitPill.textContent = `${hCount} / ${MAX_HOOKS_PER_BATCH} макс. за раз`;
+      }
+    }
+
+    function syncAllUIWithActiveVariant() {
+      const hasHooks = state.variants.length > 0;
+      const v = getActiveVariant();
+      renderHooksList();
+      updateBatchCounters();
+
+      document.getElementById("active-variant-badge").textContent = hasHooks
+        ? `Вариант #${state.activeHookIdx + 1} из ${state.variants.length}`
+        : `Нет активного хука`;
+      document.getElementById("overlays-variant-label").textContent = hasHooks
+        ? `Варианта #${state.activeHookIdx + 1}`
+        : `нового хука`;
+      document.getElementById("tab-overlays-count").textContent = v.overlays.length;
+
+      const textEl = document.getElementById("active-hook-text");
+      textEl.value = v.text;
+      textEl.placeholder = hasHooks
+        ? "Введите текст заголовка для этого варианта..."
+        : "Нажмите «+ Добавить хук» выше, чтобы создать первый вариант...";
+
+      document.getElementById("hook-font-select").value = v.fontFamily;
+      document.getElementById("hook-size-slider").value = v.fontSize;
+      document.getElementById("hook-size-val").textContent = `${v.fontSize} px`;
+      document.getElementById("hook-text-color-picker").value = v.textColor;
+
+      const bgToggle = document.getElementById("hook-bg-toggle");
+      bgToggle.checked = v.hasBg;
+      document.getElementById("hook-bg-controls").classList.toggle("hidden", !v.hasBg);
+      document.getElementById("hook-no-bg-hint").classList.toggle("hidden", v.hasBg);
+      document.getElementById("hook-bg-color-picker").value = v.bgColor;
+      const opacityPct = Math.round((v.bgOpacity ?? 0.94) * 100);
+      document.getElementById("hook-bg-opacity").value = opacityPct;
+      document.getElementById("hook-bg-opacity-val").textContent = `${opacityPct}%`;
+      document.getElementById("hook-coords-label").textContent = `Центр (X: 50%) • Y: ${Math.round(v.y)}%`;
+
+      renderActiveOverlaysList();
+    }
+
+    function renderEmojiBar() {
+      const bar = document.getElementById("emoji-quick-bar");
+      if (!bar) return;
+      bar.innerHTML = QUICK_EMOJIS.map(em => `
+        <button type="button" data-emoji="${em}" class="w-9 h-9 rounded-[10px] bg-white hover:bg-[#0071E3]/10 border border-black/[0.06] text-[18px] flex items-center justify-center transition hover:scale-105">
+          ${em}
+        </button>
+      `).join("");
+
+      bar.querySelectorAll("button[data-emoji]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const v = getActiveVariant();
+          v.overlays.push({
+            id: `ov-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            type: "emoji",
+            content: btn.dataset.emoji,
+            x: 68,
+            y: 30,
+            scale: 1.1,
+            start: 0.2,
+            end: Math.min(state.videoDuration, 4.5)
+          });
+          syncAllUIWithActiveVariant();
+        });
+      });
+    }
+
+    function renderActiveOverlaysList() {
+      const list = document.getElementById("active-overlays-list");
+      if (!list) return;
+      const v = getActiveVariant();
+
+      if (!v.overlays.length) {
+        list.innerHTML = `<p class="text-[12px] text-[#5C6D82] text-center py-4 bg-[#E7F0FA]/60 rounded-[12px] border border-dashed border-black/[0.08]">На этом варианте пока нет эмодзи</p>`;
+        return;
+      }
+
+      list.innerHTML = v.overlays.map((ov, idx) => `
+        <div class="bg-[#E7F0FA] border border-black/[0.06] rounded-[12px] p-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[18px] shrink-0">${escapeHtml(ov.content)}</span>
+            <span class="font-medium text-[#161B26] truncate max-w-[130px]">Стикер #${idx + 1}</span>
+          </div>
+          <div class="flex items-center gap-2 tabular-nums">
+            <label class="flex items-center gap-1 text-[11px] text-[#5C6D82]">
+              <span>С</span>
+              <input type="number" step="0.1" min="0" max="${state.videoDuration}" value="${ov.start.toFixed(1)}" data-ov-start="${idx}" class="w-12 bg-white border border-black/[0.1] rounded px-1.5 py-0.5 text-[#161B26]" />
+            </label>
+            <label class="flex items-center gap-1 text-[11px] text-[#5C6D82]">
+              <span>до</span>
+              <input type="number" step="0.1" min="0.1" max="${state.videoDuration}" value="${ov.end.toFixed(1)}" data-ov-end="${idx}" class="w-12 bg-white border border-black/[0.1] rounded px-1.5 py-0.5 text-[#161B26]" />
+            </label>
+            <label class="flex items-center gap-1 text-[11px] text-[#5C6D82]">
+              <span>×</span>
+              <input type="number" step="0.1" min="0.4" max="2.5" value="${(ov.scale || 1).toFixed(1)}" data-ov-scale="${idx}" class="w-12 bg-white border border-black/[0.1] rounded px-1.5 py-0.5 text-[#161B26]" />
+            </label>
+            <button type="button" data-del-ov="${idx}" class="w-6 h-6 rounded-full hover:bg-[#FF3B30]/10 text-[#5C6D82] hover:text-[#FF3B30] flex items-center justify-center">✕</button>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("input[data-ov-start]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const idx = parseInt(inp.dataset.ovStart, 10);
+          v.overlays[idx].start = Math.max(0, parseFloat(inp.value) || 0);
+        });
+      });
+
+      list.querySelectorAll("input[data-ov-end]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const idx = parseInt(inp.dataset.ovEnd, 10);
+          v.overlays[idx].end = Math.min(state.videoDuration, parseFloat(inp.value) || state.videoDuration);
+        });
+      });
+
+      list.querySelectorAll("input[data-ov-scale]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const idx = parseInt(inp.dataset.ovScale, 10);
+          v.overlays[idx].scale = Math.max(0.3, Math.min(3, parseFloat(inp.value) || 1));
+        });
+      });
+
+      list.querySelectorAll("button[data-del-ov]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = parseInt(btn.dataset.delOv, 10);
+          v.overlays.splice(idx, 1);
+          syncAllUIWithActiveVariant();
+        });
+      });
+    }
+
+    function parseManualSubtitlesText(rawText) {
+      const lines = String(rawText || "").split("\n");
+      const parsed = [];
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const match = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)\s*\|\s*(.+)$/);
+        if (match) {
+          const start = parseFloat(match[1].replace(",", "."));
+          const end = parseFloat(match[2].replace(",", "."));
+          const text = match[3].trim();
+          if (!Number.isNaN(start) && !Number.isNaN(end) && end > start && text) {
+            parsed.push({ start, end, text });
+          }
+        }
+      });
+      state.subtitles = parsed;
+      const countEl = document.getElementById("manual-subtitles-count");
+      if (countEl) {
+        countEl.textContent = `${parsed.length} ${parsed.length === 1 ? "строка" : parsed.length <= 4 && parsed.length > 0 ? "строки" : "строк"}`;
+      }
+    }
+
+    function switchStudioTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.getElementById("panel-style").classList.toggle("hidden", tabName !== "style");
+      document.getElementById("panel-overlays").classList.toggle("hidden", tabName !== "overlays");
+      document.getElementById("panel-subtitles").classList.toggle("hidden", tabName !== "subtitles");
+    }
+
+    function initEventListeners() {
+      const keyInput = document.getElementById("access-key-input");
+      const keyError = document.getElementById("access-key-error");
+      const trySubmitKey = () => {
+        if (!keyInput) return;
+        const ok = unlockProWithKey(keyInput.value, false);
+        if (!ok && keyError) {
+          keyError.textContent = "Неверный ключ доступа. Проверьте раскладку или купите тариф PRO.";
+          keyError.classList.remove("hidden");
+        }
+      };
+
+      document.getElementById("btn-activate-key").addEventListener("click", trySubmitKey);
+      keyInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          trySubmitKey();
+        } else if (keyError) {
+          keyError.classList.add("hidden");
+        }
+      });
+      document.getElementById("btn-enter-demo-mode").addEventListener("click", enterDemoModeFromGate);
+      document.getElementById("btn-license-status-badge").addEventListener("click", () => openAccessGateModal(""));
+      document.getElementById("btn-close-access-gate").addEventListener("click", () => {
+        document.getElementById("access-gate-overlay").classList.add("hidden");
+      });
+      document.getElementById("btn-unlock-from-output").addEventListener("click", () => {
+        openAccessGateModal("Чтобы скачать видео, нужно купить тариф PRO");
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchStudioTab(btn.dataset.tab));
+      });
+
+      document.getElementById("btn-prev-hook").addEventListener("click", () => {
+        if (!state.variants.length) return;
+        state.activeHookIdx = (state.activeHookIdx - 1 + state.variants.length) % state.variants.length;
+        syncAllUIWithActiveVariant();
+      });
+
+      document.getElementById("btn-next-hook").addEventListener("click", () => {
+        if (!state.variants.length) return;
+        state.activeHookIdx = (state.activeHookIdx + 1) % state.variants.length;
+        syncAllUIWithActiveVariant();
+      });
+
+      document.getElementById("btn-add-hook").addEventListener("click", () => {
+        if (state.variants.length >= MAX_HOOKS_PER_BATCH) {
+          showToast(`Достигнут лимит: максимум ${MAX_HOOKS_PER_BATCH} хуков за один раз`, "error");
+          return;
+        }
+        const cur = getActiveVariant();
+        state.variants.push(createHookVariant("", {
+          fontFamily: cur.fontFamily,
+          fontSize: cur.fontSize,
+          textColor: cur.textColor,
+          hasBg: cur.hasBg,
+          bgColor: cur.bgColor,
+          bgOpacity: cur.bgOpacity,
+          x: cur.x,
+          y: cur.y
+        }));
+        state.activeHookIdx = state.variants.length - 1;
+        syncAllUIWithActiveVariant();
+        const textArea = document.getElementById("active-hook-text");
+        if (textArea) textArea.focus();
+      });
+
+      document.getElementById("btn-toggle-bulk").addEventListener("click", () => {
+        document.getElementById("bulk-paste-box").classList.toggle("hidden");
+      });
+
+      document.getElementById("btn-close-bulk").addEventListener("click", () => {
+        document.getElementById("bulk-paste-box").classList.add("hidden");
+      });
+
+      document.getElementById("btn-apply-bulk-append").addEventListener("click", () => {
+        const raw = document.getElementById("bulk-hooks-textarea").value;
+        const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+        const remainingSlots = MAX_HOOKS_PER_BATCH - state.variants.length;
+        if (remainingSlots <= 0) {
+          showToast(`Уже добавлено максимум (${MAX_HOOKS_PER_BATCH} хуков за раз)`, "error");
+          return;
+        }
+        const acceptedLines = lines.slice(0, remainingSlots);
+        const cur = getActiveVariant();
+        acceptedLines.forEach(line => {
+          state.variants.push(createHookVariant(line, {
+            fontFamily: cur.fontFamily,
+            fontSize: cur.fontSize,
+            textColor: cur.textColor,
+            hasBg: cur.hasBg,
+            bgColor: cur.bgColor,
+            bgOpacity: cur.bgOpacity,
+            x: cur.x,
+            y: cur.y
+          }));
+        });
+        document.getElementById("bulk-hooks-textarea").value = "";
+        document.getElementById("bulk-paste-box").classList.add("hidden");
+        syncAllUIWithActiveVariant();
+        if (lines.length > acceptedLines.length) {
+          showToast(`Добавлено ${acceptedLines.length} из ${lines.length} (лимит ${MAX_HOOKS_PER_BATCH} хуков за раз)`, "info");
+        } else {
+          showToast(`Добавлено хуков: ${acceptedLines.length}`, "success");
+        }
+      });
+
+      document.getElementById("btn-apply-bulk-replace").addEventListener("click", () => {
+        const raw = document.getElementById("bulk-hooks-textarea").value;
+        const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+        const acceptedLines = lines.slice(0, MAX_HOOKS_PER_BATCH);
+        const cur = getActiveVariant();
+        state.variants = acceptedLines.map(line => createHookVariant(line, {
+          fontFamily: cur.fontFamily,
+          fontSize: cur.fontSize,
+          textColor: cur.textColor,
+          hasBg: cur.hasBg,
+          bgColor: cur.bgColor,
+          bgOpacity: cur.bgOpacity,
+          x: cur.x,
+          y: cur.y
+        }));
+        state.activeHookIdx = 0;
+        document.getElementById("bulk-hooks-textarea").value = "";
+        document.getElementById("bulk-paste-box").classList.add("hidden");
+        syncAllUIWithActiveVariant();
+        if (lines.length > acceptedLines.length) {
+          showToast(`Загружено первые ${MAX_HOOKS_PER_BATCH} хуков (максимум за раз)`, "info");
+        } else {
+          showToast(`Список обновлён (${acceptedLines.length} хуков)`, "success");
+        }
+      });
+
+      document.getElementById("active-hook-text").addEventListener("input", (e) => {
+        if (!state.variants.length) {
+          state.variants.push(createHookVariant(e.target.value, {
+            fontFamily: document.getElementById("hook-font-select").value,
+            fontSize: parseInt(document.getElementById("hook-size-slider").value, 10) || 38,
+            textColor: document.getElementById("hook-text-color-picker").value,
+            hasBg: document.getElementById("hook-bg-toggle").checked,
+            bgColor: document.getElementById("hook-bg-color-picker").value,
+            bgOpacity: (parseInt(document.getElementById("hook-bg-opacity").value, 10) || 94) / 100
+          }));
+          state.activeHookIdx = 0;
+          syncAllUIWithActiveVariant();
+          return;
+        }
+        getActiveVariant().text = e.target.value;
+        renderHooksList();
+      });
+
+      document.getElementById("hook-font-select").addEventListener("change", (e) => {
+        getActiveVariant().fontFamily = e.target.value;
+        renderHooksList();
+      });
+
+      document.getElementById("hook-size-slider").addEventListener("input", (e) => {
+        const val = parseInt(e.target.value, 10);
+        getActiveVariant().fontSize = val;
+        document.getElementById("hook-size-val").textContent = `${val} px`;
+      });
+
+      document.querySelectorAll(".text-swatch").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const color = btn.dataset.textColor;
+          getActiveVariant().textColor = color;
+          document.getElementById("hook-text-color-picker").value = color;
+        });
+      });
+
+      document.getElementById("hook-text-color-picker").addEventListener("input", (e) => {
+        getActiveVariant().textColor = e.target.value;
+      });
+
+      document.getElementById("hook-bg-toggle").addEventListener("change", (e) => {
+        const enabled = e.target.checked;
+        getActiveVariant().hasBg = enabled;
+        document.getElementById("hook-bg-controls").classList.toggle("hidden", !enabled);
+        document.getElementById("hook-no-bg-hint").classList.toggle("hidden", enabled);
+      });
+
+      document.querySelectorAll(".bg-swatch").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const color = btn.dataset.bgColor;
+          getActiveVariant().bgColor = color;
+          document.getElementById("hook-bg-color-picker").value = color;
+        });
+      });
+
+      document.getElementById("hook-bg-color-picker").addEventListener("input", (e) => {
+        getActiveVariant().bgColor = e.target.value;
+      });
+
+      document.getElementById("hook-bg-opacity").addEventListener("input", (e) => {
+        const pct = parseInt(e.target.value, 10);
+        getActiveVariant().bgOpacity = pct / 100;
+        document.getElementById("hook-bg-opacity-val").textContent = `${pct}%`;
+      });
+
+      document.querySelectorAll(".pos-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const preset = btn.dataset.posPreset;
+          const v = getActiveVariant();
+          v.x = 50;
+          v.y = preset === "top" ? 20 : preset === "center" ? 46 : 68;
+          document.getElementById("hook-coords-label").textContent = `Центр (X: 50%) • Y: ${Math.round(v.y)}%`;
+        });
+      });
+
+      document.getElementById("btn-save-style-preset").addEventListener("click", () => {
+        const cur = getActiveVariant();
+        const nameInput = document.getElementById("style-preset-name-input");
+        const presets = loadStylePresets();
+        const rawName = (nameInput && nameInput.value ? nameInput.value : "").trim();
+        const finalName = rawName || `${cur.fontFamily} #${presets.length + 1}`;
+        presets.unshift({
+          name: finalName,
+          fontFamily: cur.fontFamily,
+          fontSize: cur.fontSize,
+          textColor: cur.textColor,
+          hasBg: cur.hasBg,
+          bgColor: cur.bgColor,
+          bgOpacity: cur.bgOpacity,
+          y: cur.y
+        });
+        saveStylePresets(presets);
+        if (nameInput) nameInput.value = "";
+        renderStylePresetsList();
+        showToast(`Стиль «${finalName}» сохранён`, "success");
+      });
+
+      document.getElementById("btn-apply-style-all").addEventListener("click", () => {
+        const cur = getActiveVariant();
+        state.variants.forEach((item, idx) => {
+          if (idx !== state.activeHookIdx) {
+            item.fontFamily = cur.fontFamily;
+            item.fontSize = cur.fontSize;
+            item.textColor = cur.textColor;
+            item.hasBg = cur.hasBg;
+            item.bgColor = cur.bgColor;
+            item.bgOpacity = cur.bgOpacity;
+            item.x = 50;
+            item.y = cur.y;
+          }
+        });
+        renderHooksList();
+        showToast("Стиль текста применён ко всем хукам", "success");
+      });
+
+      document.getElementById("btn-copy-overlays-all").addEventListener("click", () => {
+        const cur = getActiveVariant();
+        state.variants.forEach((item, idx) => {
+          if (idx !== state.activeHookIdx) {
+            item.overlays = cur.overlays.map(ov => ({
+              ...ov,
+              id: `ov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+            }));
+          }
+        });
+        renderHooksList();
+        showToast("Стикеры скопированы на все хуки", "success");
+      });
+
+      document.getElementById("subtitles-enabled-toggle").addEventListener("change", (e) => {
+        state.subtitlesEnabled = e.target.checked;
+        const editor = document.getElementById("manual-subtitles-editor");
+        const input = document.getElementById("manual-subtitles-input");
+        const label = document.getElementById("subtitles-status-label");
+        editor.classList.toggle("opacity-60", !state.subtitlesEnabled);
+        input.disabled = !state.subtitlesEnabled;
+        label.textContent = state.subtitlesEnabled ? "Вкл" : "Выкл";
+      });
+
+      document.getElementById("manual-subtitles-input").addEventListener("input", (e) => {
+        parseManualSubtitlesText(e.target.value);
+      });
+
+      const handleVideoFile = (file) => {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        sourceVideo.src = url;
+        sourceVideo.load();
+
+        let initialized = false;
+        const onVideoReady = () => {
+          if (initialized) return;
+          initialized = true;
+          state.isDemoMode = false;
+          state.videoDuration = Number(Math.max(1.5, Math.min(60, sourceVideo.duration || 8.0)).toFixed(1));
+          state.trimStartSec = 0;
+          state.trimEndSec = state.videoDuration;
+          state.currentTime = 0;
+          syncTrimControlsUI(0);
+          const scrubber = document.getElementById("timeline-scrubber");
+          scrubber.value = "0";
+          const vw = sourceVideo.videoWidth || 1080;
+          const vh = sourceVideo.videoHeight || 1920;
+          document.getElementById("source-meta-pill").textContent = `${vw}×${vh} • ${state.videoDuration.toFixed(1)}с`;
+          document.getElementById("video-file-title").textContent = file.name;
+          document.getElementById("btn-reset-demo").classList.remove("hidden");
+          if (state.isPlaying) {
+            sourceVideo.play().catch(() => {});
+          }
+          showToast("Видео загружено в студию", "success");
+        };
+
+        sourceVideo.onloadeddata = onVideoReady;
+        sourceVideo.oncanplay = onVideoReady;
+        sourceVideo.onerror = () => {
+          showToast("Формат видео не поддерживается браузером (используйте MP4 H.264)", "error");
+        };
+      };
+
+      document.getElementById("video-file-input").addEventListener("change", (e) => {
+        handleVideoFile(e.target.files && e.target.files[0]);
+      });
+
+      const dropzone = document.getElementById("video-dropzone");
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("border-[#0071E3]");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("border-[#0071E3]"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("border-[#0071E3]");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleVideoFile(file);
+      });
+
+      const bindDualTrimTrack = (trackEl, leftEl, rightEl, onMove) => {
+        if (!trackEl || !leftEl || !rightEl) return;
+        let side = null;
+        const calcRatio = (clientX) => {
+          const rect = trackEl.getBoundingClientRect();
+          return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        };
+        const bindHandle = (el, which) => {
+          el.addEventListener("pointerdown", (e) => {
+            if (e.pointerType === "touch") return;
+            e.preventDefault();
+            side = which;
+            try { el.setPointerCapture(e.pointerId); } catch (_) {}
+          });
+          el.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            side = which;
+          }, { passive: false });
+        };
+        bindHandle(leftEl, "left");
+        bindHandle(rightEl, "right");
+
+        window.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch" || !side) return;
+          onMove(side, calcRatio(e.clientX));
+        });
+        window.addEventListener("touchmove", (e) => {
+          if (!side || !e.touches || !e.touches.length) return;
+          e.preventDefault();
+          onMove(side, calcRatio(e.touches[0].clientX));
+        }, { passive: false });
+
+        const stop = () => { side = null; };
+        window.addEventListener("pointerup", stop);
+        window.addEventListener("pointercancel", stop);
+        window.addEventListener("touchend", stop, { passive: true });
+        window.addEventListener("touchcancel", stop, { passive: true });
+      };
+
+      bindDualTrimTrack(
+        document.getElementById("trim-timeline-track"),
+        document.getElementById("trim-handle-left"),
+        document.getElementById("trim-handle-right"),
+        (side, ratio) => {
+          const dur = state.videoDuration || 8.0;
+          const targetSec = Number((ratio * dur).toFixed(1));
+          const minGap = Math.min(0.8, dur * 0.2);
+          if (side === "left") {
+            state.trimStartSec = Math.max(0, Math.min(targetSec, state.trimEndSec - minGap));
+            syncTrimControlsUI(state.trimStartSec);
+          } else {
+            state.trimEndSec = Math.max(state.trimStartSec + minGap, Math.min(targetSec, dur));
+            syncTrimControlsUI(state.trimEndSec);
+          }
+        }
+      );
+
+      bindDualTrimTrack(
+        document.getElementById("ready-trim-track"),
+        document.getElementById("ready-trim-handle-left"),
+        document.getElementById("ready-trim-handle-right"),
+        (side, ratio) => {
+          const dur = readyTrimDuration || 8.0;
+          const targetSec = Number((ratio * dur).toFixed(1));
+          const minGap = Math.min(0.6, dur * 0.2);
+          if (side === "left") {
+            readyTrimStartSec = Math.max(0, Math.min(targetSec, readyTrimEndSec - minGap));
+            syncReadyTrimUI(readyTrimStartSec);
+          } else {
+            readyTrimEndSec = Math.max(readyTrimStartSec + minGap, Math.min(targetSec, dur));
+            syncReadyTrimUI(readyTrimEndSec);
+          }
+        }
+      );
+
+      document.getElementById("btn-export-trimmed-ready").addEventListener("click", exportTrimmedReadyClip);
+
+      document.getElementById("btn-reset-trim").addEventListener("click", () => {
+        state.trimStartSec = 0;
+        state.trimEndSec = state.videoDuration;
+        syncTrimControlsUI(0);
+        showToast("Обрезка сброшена на всю длину ролика", "info");
+      });
+
+      document.getElementById("btn-reset-demo").addEventListener("click", () => {
+        state.isDemoMode = true;
+        state.videoDuration = 8.0;
+        state.trimStartSec = 0;
+        state.trimEndSec = 8.0;
+        state.currentTime = 0;
+        syncTrimControlsUI();
+        sourceVideo.pause();
+        sourceVideo.removeAttribute("src");
+        sourceVideo.load();
+        document.getElementById("timeline-scrubber").min = "0";
+        document.getElementById("timeline-scrubber").max = "8";
+        document.getElementById("source-meta-pill").textContent = "Демо-поток • 1080×1920 • 8.0с";
+        document.getElementById("video-file-title").textContent = "Загрузите видео";
+        document.getElementById("btn-reset-demo").classList.add("hidden");
+      });
+
+      document.getElementById("btn-play-pause").addEventListener("click", () => {
+        state.isPlaying = !state.isPlaying;
+        document.getElementById("icon-pause").classList.toggle("hidden", !state.isPlaying);
+        document.getElementById("icon-play").classList.toggle("hidden", state.isPlaying);
+        if (!state.isDemoMode) {
+          if (state.isPlaying) sourceVideo.play().catch(() => {});
+          else sourceVideo.pause();
+        }
+      });
+
+      document.getElementById("timeline-scrubber").addEventListener("input", (e) => {
+        const val = parseFloat(e.target.value) || 0;
+        state.currentTime = val;
+        if (!state.isDemoMode && sourceVideo.readyState >= 2) {
+          try { sourceVideo.currentTime = val; } catch (_) {}
+        }
+      });
+
+      const safeZoneBtn = document.getElementById("btn-toggle-safezone");
+      const safeZoneOverlay = document.getElementById("reels-safezone-overlay");
+      const syncSafeZoneUI = () => {
+        safeZoneOverlay.classList.toggle("hidden", !state.showSafeZone);
+        safeZoneBtn.textContent = `Сетка Reels: ${state.showSafeZone ? "Вкл" : "Выкл"}`;
+      };
+      syncSafeZoneUI();
+      safeZoneBtn.addEventListener("click", () => {
+        state.showSafeZone = !state.showSafeZone;
+        syncSafeZoneUI();
+      });
+
+      const getCanvasPct = (clientX, clientY) => {
+        const rect = previewCanvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * 100,
+          y: ((clientY - rect.top) / rect.height) * 100
+        };
+      };
+
+      const startDragAt = (clientX, clientY, pointerId = null) => {
+        const pos = getCanvasPct(clientX, clientY);
+        const v = getActiveVariant();
+
+        for (let i = v.overlays.length - 1; i >= 0; i--) {
+          const ov = v.overlays[i];
+          if (state.currentTime < ov.start || state.currentTime > ov.end) continue;
+          if (Math.abs(pos.x - ov.x) < 16 && Math.abs(pos.y - ov.y) < 14) {
+            state.draggingTarget = { kind: "overlay", idx: i };
+            if (pointerId !== null) {
+              try { previewCanvas.setPointerCapture(pointerId); } catch (_) {}
+            }
+            return true;
+          }
+        }
+
+        if (state.lastHookBounds) {
+          const b = state.lastHookBounds;
+          if (
+            Math.abs(pos.x - b.xPct) <= b.wPct / 2 + 8 &&
+            Math.abs(pos.y - b.yPct) <= b.hPct / 2 + 8
+          ) {
+            state.draggingTarget = { kind: "hook" };
+            if (pointerId !== null) {
+              try { previewCanvas.setPointerCapture(pointerId); } catch (_) {}
+            }
+            return true;
+          }
+        }
+        return false;
+      };
+
+      const moveDragTo = (clientX, clientY) => {
+        if (!state.draggingTarget) return;
+        const pos = getCanvasPct(clientX, clientY);
+        const v = getActiveVariant();
+
+        if (state.draggingTarget.kind === "hook") {
+          v.x = 50;
+          v.y = normalizeCoord(pos.y, v.y, 16, 76);
+          document.getElementById("hook-coords-label").textContent = `Центр (X: 50%) • Y: ${Math.round(v.y)}%`;
+        } else if (state.draggingTarget.kind === "overlay") {
+          const ov = v.overlays[state.draggingTarget.idx];
+          if (ov) {
+            ov.x = normalizeCoord(pos.x, ov.x, 14, 76);
+            ov.y = normalizeCoord(pos.y, ov.y, 14, 78);
+          }
+        }
+      };
+
+      previewCanvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return;
+        startDragAt(e.clientX, e.clientY, e.pointerId);
+      });
+
+      previewCanvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        moveDragTo(e.clientX, e.clientY);
+      });
+
+      previewCanvas.addEventListener("touchstart", (e) => {
+        if (!e.touches || !e.touches.length) return;
+        const touch = e.touches[0];
+        if (startDragAt(touch.clientX, touch.clientY, null)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      previewCanvas.addEventListener("touchmove", (e) => {
+        if (!state.draggingTarget || !e.touches || !e.touches.length) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        moveDragTo(touch.clientX, touch.clientY);
+      }, { passive: false });
+
+      const releaseDrag = () => {
+        state.draggingTarget = null;
+      };
+      previewCanvas.addEventListener("pointerup", releaseDrag);
+      previewCanvas.addEventListener("pointercancel", releaseDrag);
+      previewCanvas.addEventListener("touchend", releaseDrag, { passive: true });
+      previewCanvas.addEventListener("touchcancel", releaseDrag, { passive: true });
+
+      document.getElementById("quick-mult-select").addEventListener("change", (e) => {
+        state.variationsPerHook = parseInt(e.target.value, 10) || 5;
+        rebuildCopyBlueprints();
+        updateBatchCounters();
+        updateUniquenessScore();
+      });
+
+      document.getElementById("btn-regen-fingerprints").addEventListener("click", () => {
+        rebuildCopyBlueprints();
+        showToast("Цифровые отпечатки копий обновлены", "info");
+      });
+
+      ["zoom", "tilt", "color", "speed", "grain", "audio"].forEach(key => {
+        const el = document.getElementById(`uniq-${key}`);
+        if (el) {
+          el.addEventListener("change", () => {
+            state.uniquification[key] = el.checked;
+            rebuildCopyBlueprints();
+            updateUniquenessScore();
+          });
+        }
+      });
+
+      document.getElementById("btn-start-batch-top").addEventListener("click", startBatchRender);
+      document.getElementById("btn-start-batch-top-mobile").addEventListener("click", startBatchRender);
+      document.getElementById("btn-render-all").addEventListener("click", startBatchRender);
+      document.getElementById("btn-cancel-render").addEventListener("click", () => {
+        state.cancelRenderRequested = true;
+      });
+
+      document.getElementById("btn-download-all").addEventListener("click", () => {
+        if (!accessState.isUnlocked) {
+          openAccessGateModal("Чтобы скачать видео, нужно купить тариф PRO");
+          return;
+        }
+        state.generatedFiles.forEach((f, idx) => {
+          setTimeout(() => {
+            const a = document.createElement("a");
+            a.href = f.url;
+            a.download = f.fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          }, idx * 260);
+        });
+      });
+
+      const aiModal = document.getElementById("ai-modal");
+      const aiError = document.getElementById("ai-modal-error");
+      const openAiModal = () => {
+        aiError.classList.add("hidden");
+        aiModal.classList.remove("hidden");
+      };
+      const closeAiModal = () => aiModal.classList.add("hidden");
+
+      document.getElementById("btn-open-ai-modal").addEventListener("click", openAiModal);
+      document.getElementById("btn-open-ai-modal-mobile").addEventListener("click", openAiModal);
+      document.getElementById("btn-close-ai-modal").addEventListener("click", closeAiModal);
+      document.getElementById("btn-cancel-ai-modal").addEventListener("click", closeAiModal);
+
+      document.getElementById("btn-copy-ai-prompt").addEventListener("click", () => {
+        const promptEl = document.getElementById("ai-prompt-template");
+        const jsonInputEl = document.getElementById("ai-json-input");
+        copyTextReliably(promptEl.value, jsonInputEl);
+        const lbl = document.getElementById("copy-prompt-label");
+        lbl.textContent = "Скопировано!";
+        showToast("Промпт скопирован — вставьте в нейросеть", "success");
+        setTimeout(() => {
+          lbl.textContent = "Скопировать промпт";
+        }, 1800);
+      });
+
+      document.getElementById("btn-fill-sample-json").addEventListener("click", () => {
+        document.getElementById("ai-json-input").value = JSON.stringify({
+          hooks: [
+            {
+              text: "Почему 90% людей сливают охваты в первые 2 секунды",
+              font: "Montserrat",
+              size: 38,
+              color: "#FFFFFF",
+              bgEnabled: true,
+              bgColor: "#111111",
+              bgOpacity: 0.82,
+              x: 0.50,
+              y: 0.21,
+              stickers: [
+                { type: "emoji", value: "🚨", start: 0.3, end: 3.5, x: 0.72, y: 0.29, scale: 1.1 }
+              ]
+            },
+            {
+              text: "3 неочевидных триггера удержания для пробного режима Reels",
+              font: "Inter",
+              size: 36,
+              color: "#111111",
+              bgEnabled: true,
+              bgColor: "#FFFFFF",
+              bgOpacity: 0.94,
+              x: 0.50,
+              y: 0.22,
+              stickers: [
+                { type: "emoji", value: "💡", start: 0.4, end: 4.0, x: 0.7, y: 0.3, scale: 1.15 }
+              ]
+            }
+          ]
+        }, null, 2);
+      });
+
+      document.getElementById("btn-apply-ai-json").addEventListener("click", () => {
+        const raw = document.getElementById("ai-json-input").value.trim();
+        aiError.classList.add("hidden");
+        try {
+          const parsed = parseFlexibleAiJson(raw);
+          const hooksArr = Array.isArray(parsed) ? parsed : parsed && parsed.hooks;
+          if (!Array.isArray(hooksArr) || hooksArr.length === 0) {
+            throw new Error("В JSON должен быть непустой массив \"hooks\"");
+          }
+
+          const limitedHooksArr = hooksArr.slice(0, MAX_HOOKS_PER_BATCH);
+
+          state.variants = limitedHooksArr.map(item => {
+            const rawStickers = Array.isArray(item.stickers) ? item.stickers : Array.isArray(item.overlays) ? item.overlays : [];
+            const overlays = rawStickers.map((st, sIdx) => ({
+              id: `ov-ai-${Date.now()}-${sIdx}-${Math.random().toString(36).slice(2, 5)}`,
+              type: "emoji",
+              content: st.value || st.content || "🔥",
+              x: normalizeCoord(st.x, 68, 12, 76),
+              y: normalizeCoord(st.y, 30, 14, 78),
+              scale: Number(st.scale) || 1.1,
+              start: Math.max(0, Number(st.start) || 0.2),
+              end: Math.min(state.videoDuration, Number(st.end) || Math.min(state.videoDuration, 4.0))
+            }));
+
+            return createHookVariant(item.text || "Хук из AI-сценария", {
+              fontFamily: item.font || item.fontFamily || "Montserrat",
+              fontSize: Number(item.size || item.fontSize) || 38,
+              textColor: item.color || item.textColor || "#FFFFFF",
+              hasBg: item.bgEnabled !== undefined ? Boolean(item.bgEnabled) : item.hasBg !== undefined ? Boolean(item.hasBg) : true,
+              bgColor: item.bgColor || "#111111",
+              bgOpacity: item.bgOpacity !== undefined ? Number(item.bgOpacity) : 0.8,
+              x: item.x,
+              y: item.y,
+              overlays
+            });
+          });
+
+          state.activeHookIdx = 0;
+          syncAllUIWithActiveVariant();
+          closeAiModal();
+
+          const banner = document.getElementById("import-status-banner");
+          const limitNote = hooksArr.length > MAX_HOOKS_PER_BATCH ? ` (ограничено лимитом ${MAX_HOOKS_PER_BATCH} за раз)` : "";
+          document.getElementById("import-status-text").textContent = `Импортировано вариантов: ${state.variants.length}${limitNote} (итого ${state.variants.length * state.variationsPerHook} уникальных видео)`;
+          banner.classList.remove("hidden");
+          banner.classList.add("flex");
+          showToast(`Загружено хуков из AI-сценария: ${state.variants.length}`, "success");
+        } catch (err) {
+          const previewSnippet = raw.slice(0, 32).replace(/\s+/g, " ");
+          aiError.textContent = `Ошибка разбора JSON: ${err.message} (начало текста: ${previewSnippet}...)`;
+          aiError.classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("btn-dismiss-import-banner").addEventListener("click", () => {
+        const banner = document.getElementById("import-status-banner");
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initAccessGate();
+      renderEmojiBar();
+      rebuildCopyBlueprints();
+      updateUniquenessScore();
+      initEventListeners();
+      syncTrimControlsUI();
+      renderStylePresetsList();
+      syncAllUIWithActiveVariant();
+      requestAnimationFrame(previewLoop);
+    });
+  </script>
+</body>
+</html>
