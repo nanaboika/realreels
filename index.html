@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HookLab — Уникализатор Рилс</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="HookLab" />
+  <meta name="theme-color" content="#f5f7fb" />
+
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="512x512" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans:wght@700;900&family=Bad+Script&family=Caveat:wght@700&family=Comfortaa:wght@700&family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Dela+Gothic+One&family=Inter:wght@400;500;600;700;800;900&family=Lobster&family=Marck+Script&family=Montserrat:wght@700;800;900&family=Neucha&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Press+Start+2P&family=Rubik+Mono+One&family=Russo+One&family=Yeseva+One&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #f4f7fc;
+      --card-blue: #eef5ff;
+      --card-blue-border: #d6e6ff;
+      --card-white: #ffffff;
+      --accent-blue: #0071e3;
+      --accent-blue-hover: #005bb5;
+      --text-main: #111827;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      width: 100%;
+    }
+
+    button, a, label[for], input[type="range"], input[type="checkbox"] {
+      touch-action: manipulation;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0071e3;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 113, 227, 0.35);
+      cursor: pointer;
+    }
+
+    @keyframes reelStripLoop {
+      0% { transform: translateY(0%); }
+      100% { transform: translateY(-50%); }
+    }
+    .animate-reel-strip {
+      animation: reelStripLoop 7s linear infinite;
+    }
+
+    @keyframes conveyorLeft {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes conveyorRight {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0%); }
+    }
+    .animate-conveyor-left {
+      display: flex;
+      width: max-content;
+      animation: conveyorLeft 6s linear infinite;
+    }
+    .animate-conveyor-right {
+      display: flex;
+      width: max-content;
+      animation: conveyorRight 7s linear infinite;
+    }
+
+    .trim-track-wrap {
+      position: relative;
+      height: 46px;
+      border-radius: 12px;
+      background: #0f172a;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .trim-filmstrip {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      opacity: 0.78;
+    }
+    .trim-filmstrip canvas,
+    .trim-filmstrip img {
+      flex: 1;
+      height: 100%;
+      object-fit: cover;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    .trim-dim-left,
+    .trim-dim-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.68);
+      pointer-events: none;
+    }
+    .trim-dim-left { left: 0; }
+    .trim-dim-right { right: 0; }
+    .trim-active-box {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-top: 3px solid #0071e3;
+      border-bottom: 3px solid #0071e3;
+      pointer-events: none;
+    }
+    .trim-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 22px;
+      background: #0071e3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .trim-handle-start {
+      border-top-left-radius: 10px;
+      border-bottom-left-radius: 10px;
+      transform: translateX(-50%);
+    }
+    .trim-handle-end {
+      border-top-right-radius: 10px;
+      border-bottom-right-radius: 10px;
+      transform: translateX(-50%);
+    }
+    .trim-handle::after {
+      content: "";
+      width: 3px;
+      height: 16px;
+      border-radius: 99px;
+      background: #ffffff;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden max-w-[92vw] px-4 py-3 rounded-2xl bg-slate-900/95 text-white text-sm font-medium shadow-2xl backdrop-blur-md transition-all">
+    <span id="toast-text">Готово</span>
+  </div>
+
+  <!-- ЭКРАН ДОСТУПА И ПОКУПКИ HOOKLAB PRO -->
+  <div id="access-gate-overlay" class="fixed inset-0 z-[100] bg-slate-900/65 backdrop-blur-md overflow-y-auto p-3 sm:p-6 flex items-start sm:items-center justify-center">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-100 p-5 sm:p-8 my-auto relative">
+
+      <button id="btn-close-gate" type="button" class="hidden absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-lg font-bold">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-md shrink-0">
+          HL
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-0.5">
+            <span>🔥 Тариф PRO</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">
+            HookLab PRO — студия Reels
+          </h1>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+        Загрузите всего <strong>1 видео</strong>, вставьте хуки — и за пару минут получите серию уникальных Reels без ручного монтажа.
+      </p>
+
+      <div class="bg-[#eef5ff] border border-[#d6e6ff] rounded-2xl p-4 mb-5 space-y-2.5 text-sm text-slate-800">
+        <div class="flex items-start gap-2.5">
+          <span class="text-blue-600 font-bold mt-0.5">✓</span>
+          <span><strong>Неограниченное количество хуков</strong> и мгновенный импорт готовых сценариев из ИИ</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="text-blue-600 font-bold mt-0.5">✓</span>
+          <span><strong>До 10 уникальных видео</strong> на каждый хук без склейки дублей</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="text-blue-600 font-bold mt-0.5">✓</span>
+          <span><strong>6 слоёв технической уникализации видео</strong> для алгоритмов</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="text-blue-600 font-bold mt-0.5">✓</span>
+          <span><strong>16 стильных шрифтов</strong> и сохранение своих шаблонов оформления</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="text-blue-600 font-bold mt-0.5">✓</span>
+          <span><strong>Экспорт без водяного знака</strong> и без потери исходного качества</span>
+        </div>
+      </div>
+
+      <a id="btn-buy-access-link" href="https://web.tribute.tg/p/MSK" target="_blank" rel="noopener noreferrer"
+         class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-base text-center shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition active:scale-[0.99] mb-4">
+        <span>Купить тариф PRO →</span>
+      </a>
+
+      <div class="border-t border-slate-100 pt-4 mb-4">
+        <label for="access-key-input" class="block text-xs font-semibold text-slate-600 mb-1.5">
+          У вас уже есть ключ доступа?
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            id="access-key-input"
+            placeholder="Введите лицензионный ключ"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            style="font-size: 16px;"
+            class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-slate-900 font-medium bg-slate-50"
+          />
+          <button
+            type="button"
+            id="btn-activate-key"
+            class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shrink-0 transition active:scale-[0.98]"
+          >
+            Активировать
+          </button>
+        </div>
+        <p id="access-key-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+          Неверный ключ доступа. Проверьте символы или оформите тариф PRO.
+        </p>
+      </div>
+
+      <div class="text-center">
+        <button
+          type="button"
+          id="btn-try-free-demo"
+          class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-sm transition active:scale-[0.99]"
+        >
+          Попробовать 1 генерацию бесплатно
+        </button>
+        <p class="text-[11px] text-slate-400 mt-1.5">
+          В пробном режиме доступна 1 тестовая генерация (скачивание видео открывается на тарифе PRO)
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ИМПОРТА AI-СЦЕНАРИЯ -->
+  <div id="ai-import-modal" class="fixed inset-0 z-[95] hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex items-center justify-center">
+    <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-100 p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">✨ Импорт AI-сценария</h3>
+        <button type="button" id="btn-close-ai-modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 mb-3">
+        Скопируйте готовый промпт для ChatGPT / Claude / DeepSeek, получите список хуков и вставьте ответ нейросети в поле ниже.
+      </p>
+
+      <div class="bg-[#eef5ff] border border-[#d6e6ff] rounded-2xl p-3 mb-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-blue-800">Промпт для нейросети:</span>
+          <button type="button" id="btn-copy-ai-prompt" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+            Скопировать промпт
+          </button>
+        </div>
+        <pre id="ai-prompt-text" translate="no" class="text-[11px] text-slate-700 whitespace-pre-wrap font-mono bg-white/80 p-2.5 rounded-xl border border-blue-100 max-h-28 overflow-y-auto">Придумай 10 цепляющих хуков для вертикального видео Reels на тему: [ВПИШИ СВОЮ ТЕМУ].
+Верни ответ СТРОГО в формате JSON-массива объектов без лишнего текста до и после.
+Каждый объект должен содержать поля:
+"hook": "короткий цепляющий заголовок до 70 символов",
+"subtitles": "краткий текст субтитров для ролика (необязательно)"</pre>
+      </div>
+
+      <label for="ai-json-textarea" class="block text-xs font-bold text-slate-700 mb-1">
+        Вставьте ответ от ИИ (JSON или просто список строк):
+      </label>
+      <textarea
+        id="ai-json-textarea"
+        rows="5"
+        placeholder='[{"hook": "3 ошибки, которые убивают твои охваты в Reels"}, {"hook": "Как снимать 20 роликов за 1 вечер без выгорания"}]'
+        class="w-full p-3 rounded-2xl border border-slate-300 focus:border-blue-600 outline-none text-sm font-mono bg-slate-50 mb-3"
+      ></textarea>
+
+      <div class="flex flex-col sm:flex-row gap-2 justify-end">
+        <button type="button" id="btn-cancel-ai-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">
+          Отмена
+        </button>
+        <button type="button" id="btn-parse-ai-json" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md">
+          Загрузить хуки в студию
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО МАССОВОЙ ВСТАВКИ ХУКОВ СПИСКОМ -->
+  <div id="bulk-paste-modal" class="fixed inset-0 z-[95] hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex items-center justify-center">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-100 p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-lg font-extrabold text-slate-900">📋 Вставить хуки списком</h3>
+        <button type="button" id="btn-close-bulk-modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">
+        Каждый хук с новой строки. Максимум за один раз — <strong>30 хуков</strong>.
+      </p>
+      <textarea
+        id="bulk-hooks-textarea"
+        rows="7"
+        placeholder="Почему твои Reels набирают 200 просмотров?&#10;Сделай это перед публикацией видео&#10;5 хуков, которые досматривают до конца"
+        class="w-full p-3 rounded-2xl border border-slate-300 focus:border-blue-600 outline-none text-sm bg-slate-50 mb-3"
+      ></textarea>
+      <div class="flex flex-col sm:flex-row gap-2 justify-end">
+        <button type="button" id="btn-cancel-bulk-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">
+          Отмена
+        </button>
+        <button type="button" id="btn-apply-bulk-replace" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+          Добавить в список
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВЕРХНЯЯ ШАПКА -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-sm">
+          HL
+        </div>
+        <div class="truncate">
+          <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">HookLab</span>
+          <span class="hidden md:inline text-xs text-slate-400 font-medium ml-2">Студия уникальных Reels</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <button
+          type="button"
+          id="btn-header-plan-badge"
+          class="px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200/80 transition flex items-center gap-1"
+        >
+          <span>Демо • Тариф PRO</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-reset-project"
+          title="Очистить проект и начать заново"
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 transition"
+        >
+          Сбросить
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНОЙ РАБОЧИЙ ЭКРАН -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ЛЕВАЯ КОЛОНКА -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <section class="bg-[#eef5ff] border border-[#d6e6ff] rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+              1. Загрузите исходное видео
+            </h2>
+            <span id="video-duration-badge" class="hidden px-2.5 py-1 rounded-full bg-white text-blue-700 text-xs font-bold border border-blue-100">
+              00:00
+            </span>
+          </div>
+
+          <label
+            id="video-dropzone"
+            for="video-file-input"
+            class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-white border-2 border-dashed border-blue-200 hover:border-blue-500 cursor-pointer transition group"
+          >
+            <div class="w-16 h-24 rounded-xl bg-slate-900 overflow-hidden relative shrink-0 shadow-md border border-slate-200">
+              <div class="animate-reel-strip flex flex-col gap-1.5 p-1.5">
+                <div class="h-14 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-[9px] font-bold">HOOK 1</div>
+                <div class="h-14 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-[9px] font-bold">HOOK 2</div>
+                <div class="h-14 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white text-[9px] font-bold">HOOK 3</div>
+                <div class="h-14 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-[9px] font-bold">HOOK 1</div>
+                <div class="h-14 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-[9px] font-bold">HOOK 2</div>
+                <div class="h-14 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white text-[9px] font-bold">HOOK 3</div>
+              </div>
+            </div>
+
+            <div class="text-center sm:text-left flex-1 min-w-0">
+              <p id="video-file-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">
+                Загрузите видео
+              </p>
+              <p id="video-file-subtitle" class="text-xs text-slate-500 mt-1">
+                Нажмите, чтобы выбрать MP4 / MOV с телефона или компьютера (вертикальный формат 9:16)
+              </p>
+              <span class="inline-block mt-2.5 px-3.5 py-1.5 rounded-xl bg-blue-600 group-hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+                Выбрать файл
+              </span>
+            </div>
+            <input type="file" id="video-file-input" accept="video/*" class="hidden" />
+          </label>
+        </section>
+
+        <section class="bg-[#eef5ff] border border-[#d6e6ff] rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+              2. Загрузить список хуков
+            </h2>
+            <span id="hooks-counter-badge" class="px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-bold border border-blue-100">
+              0 / 30 макс. за раз
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">
+            Добавляйте хуки вручную или импортируйте готовый сценарий из нейросети (максимум 30 хуков за один пакет).
+          </p>
+
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button
+              type="button"
+              id="btn-add-hook"
+              class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-[0.98]"
+            >
+              + Добавить хук
+            </button>
+            <button
+              type="button"
+              id="btn-open-ai-modal"
+              class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs sm:text-sm font-bold transition"
+            >
+              ✨ Импорт AI-сценария
+            </button>
+            <button
+              type="button"
+              id="btn-open-bulk-modal"
+              class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold transition"
+            >
+              📋 Вставить списком
+            </button>
+          </div>
+
+          <div id="hooks-list-container" class="space-y-2.5"></div>
+        </section>
+
+        <section class="bg-[#eef5ff] border border-[#d6e6ff] rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+                3. Оформить текст
+              </h2>
+              <p id="active-hook-style-label" class="text-xs text-slate-500">
+                Настройка стиля для выбранного хука (можно применить ко всем в 1 клик)
+              </p>
+            </div>
+
+            <button
+              type="button"
+              id="btn-apply-style-all"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold transition"
+            >
+              Применить ко всем хукам
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-blue-100 space-y-4">
+            <div>
+              <label for="style-font-select" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Шрифт заголовка (16 трендовых кириллических шрифтов):
+              </label>
+              <select
+                id="style-font-select"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 outline-none focus:border-blue-600"
+              >
+                <option value="Montserrat">1. Montserrat (Чёткий современный)</option>
+                <option value="Inter">2. Inter (Минимализм Apple)</option>
+                <option value="Russo One">3. Russo One (Мощный акцентный)</option>
+                <option value="Dela Gothic One">4. Dela Gothic One (Широкий трендовый)</option>
+                <option value="Oswald">5. Oswald (Высокий журнальный)</option>
+                <option value="Alumni Sans">6. Alumni Sans (Узкий динамичный)</option>
+                <option value="Rubik Mono One">7. Rubik Mono One (Крупный блокбастер)</option>
+                <option value="Playfair Display">8. Playfair Display (Элегантная антиква)</option>
+                <option value="Cormorant Garamond">9. Cormorant Garamond (Люкс-эстетика)</option>
+                <option value="Yeseva One">10. Yeseva One (Выразительный редакционный)</option>
+                <option value="Comfortaa">11. Comfortaa (Мягкий округлый)</option>
+                <option value="Caveat">12. Caveat (Живой рукописный)</option>
+                <option value="Bad Script">13. Bad Script (Тонкий каллиграфический)</option>
+                <option value="Marck Script">14. Marck Script (Плавный курсив)</option>
+                <option value="Neucha">15. Neucha (Скетч / заметка от руки)</option>
+                <option value="Lobster">16. Lobster (Ретро-лендинг)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Размер текста</span>
+                  <span id="style-size-val" class="text-blue-600">44 px</span>
+                </div>
+                <input type="range" id="style-size-range" min="26" max="72" value="44" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                  <span>Позиция по высоте (или тяните на экране)</span>
+                  <span id="style-y-val" class="text-blue-600">24%</span>
+                </div>
+                <input type="range" id="style-y-range" min="12" max="78" value="24" class="w-full" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Цвет текста</label>
+                <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                  <input type="color" id="style-text-color" value="#ffffff" class="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent" />
+                  <span id="style-text-color-hex" class="text-xs font-mono text-slate-600">#FFFFFF</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Цвет подложки</label>
+                <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                  <input type="color" id="style-bg-color" value="#0f172a" class="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent" />
+                  <span id="style-bg-color-hex" class="text-xs font-mono text-slate-600">#0F172A</span>
+                </div>
+              </div>
+
+              <div class="col-span-2 sm:col-span-1">
+                <label for="style-box-mode" class="block text-xs font-bold text-slate-700 mb-1">Форма плашки</label>
+                <select id="style-box-mode" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 outline-none">
+                  <option value="pill">Закруглённая плашка</option>
+                  <option value="glass">Полупрозрачное стекло</option>
+                  <option value="shadow">Без плашки (с тенью)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-slate-700">Стикер для этого хука:</span>
+                <button type="button" id="btn-clear-sticker" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600">
+                  Убрать стикер
+                </button>
+              </div>
+              <div id="sticker-picker-row" class="flex flex-wrap gap-1.5">
+                <button type="button" data-sticker="🔥" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">🔥</button>
+                <button type="button" data-sticker="🚀" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">🚀</button>
+                <button type="button" data-sticker="💸" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">💸</button>
+                <button type="button" data-sticker="😱" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">😱</button>
+                <button type="button" data-sticker="👇" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">👇</button>
+                <button type="button" data-sticker="⚡️" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">⚡️</button>
+                <button type="button" data-sticker="🎯" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">🎯</button>
+                <button type="button" data-sticker="❤️" class="sticker-btn w-9 h-9 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-lg">❤️</button>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="toggle-subtitles" class="w-4 h-4 rounded text-blue-600" />
+                  <span class="text-xs font-bold text-slate-700">Добавить нижние субтитры</span>
+                </label>
+              </div>
+              <input
+                type="text"
+                id="subtitle-text-input"
+                placeholder="Введите текст субтитров (необязательно)"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div class="border-t border-slate-100 pt-3">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-slate-700">Мои шаблоны стиля:</span>
+                <button
+                  type="button"
+                  id="btn-save-style-preset"
+                  class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
+                >
+                  + Сохранить текущий стиль
+                </button>
+              </div>
+              <div id="saved-presets-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Уникализация и пакетный экспорт</h3>
+              <p class="text-xs text-slate-500">6 слоёв технической уникализации видео для алгоритмов</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              6 слоёв активны ✓
+            </span>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>Уникальных видео на 1 хук:</span>
+              <span id="copies-per-hook-val" class="text-blue-600 font-extrabold">2 копии</span>
+            </div>
+            <input type="range" id="copies-per-hook-range" min="1" max="10" value="2" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>1 копия</span>
+              <span>5 копий</span>
+              <span>10 копий (макс.)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-semibold text-slate-600">
+            <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">1. Микро-масштаб (1.01–1.04x)</div>
+            <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">2. Цветокор и контраст</div>
+            <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">3. Микро-сдвиг геометрии</div>
+            <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">4. Динамика скорости ±2%</div>
+            <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">5. Уникальный цифровой шум</div>
+            <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">6. Пересборка метаданных</div>
+          </div>
+
+          <button
+            type="button"
+            id="btn-start-render"
+            class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-base shadow-lg shadow-blue-600/25 transition active:scale-[0.99] flex items-center justify-center gap-2"
+          >
+            <span>🚀 Сгенерировать уникальные Reels</span>
+          </button>
+        </section>
+
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+
+        <section class="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Предпросмотр 9:16</h3>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+              <input type="checkbox" id="toggle-safe-zone" checked class="rounded text-blue-600" />
+              <span>Сетка Reels</span>
+            </label>
+          </div>
+
+          <div class="relative mx-auto w-full max-w-[290px] aspect-[9/16] rounded-[28px] bg-slate-950 overflow-hidden shadow-xl border-4 border-slate-900 select-none">
+            <canvas id="preview-canvas" class="w-full h-full block cursor-ns-resize"></canvas>
+
+            <button
+              type="button"
+              id="btn-toggle-preview-play"
+              class="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center text-xs backdrop-blur-sm transition"
+              title="Пауза / Воспроизведение"
+            >
+              ❚❚
+            </button>
+
+            <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/45 text-white/90 text-[10px] font-semibold backdrop-blur-sm pointer-events-none">
+              Тяните текст пальцем ↕
+            </div>
+          </div>
+
+          <div id="preview-trim-section" class="mt-4 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+              <span>✂️ Обрезка начала и конца видео</span>
+              <span id="trim-time-readout" class="font-mono text-blue-600">0.0с — 0.0с</span>
+            </div>
+
+            <div id="preview-trim-track" class="trim-track-wrap">
+              <div id="preview-trim-filmstrip" class="trim-filmstrip"></div>
+              <div id="preview-trim-dim-left" class="trim-dim-left" style="width: 0%;"></div>
+              <div id="preview-trim-dim-right" class="trim-dim-right" style="width: 0%;"></div>
+              <div id="preview-trim-active" class="trim-active-box" style="left: 0%; right: 0%;"></div>
+              <div id="preview-trim-handle-start" class="trim-handle trim-handle-start" style="left: 0%;"></div>
+              <div id="preview-trim-handle-end" class="trim-handle trim-handle-end" style="left: 100%;"></div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1 text-center">
+              Потяните синие ручки слева или справа — кадр сразу перемотается на место среза
+            </p>
+          </div>
+        </section>
+
+        <section id="render-progress-card" class="hidden bg-slate-900 text-white rounded-3xl p-5 shadow-xl overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-extrabold">⚙️ Собираем уникальные Reels...</span>
+            <span id="render-progress-pct" class="text-sm font-black text-blue-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-3">
+            <div id="render-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-200" style="width: 0%;"></div>
+          </div>
+          <p id="render-progress-status" class="text-xs text-slate-300 mb-3">Подготовка видеопотока...</p>
+
+          <div class="space-y-2 opacity-85">
+            <div class="overflow-hidden">
+              <div class="animate-conveyor-left gap-2">
+                <span class="px-3 py-1 rounded-lg bg-blue-600/30 border border-blue-400/30 text-[11px] font-bold">6 слоёв уникализации</span>
+                <span class="px-3 py-1 rounded-lg bg-indigo-600/30 border border-indigo-400/30 text-[11px] font-bold">Микро-зум + цвет</span>
+                <span class="px-3 py-1 rounded-lg bg-emerald-600/30 border border-emerald-400/30 text-[11px] font-bold">Без водяных знаков</span>
+                <span class="px-3 py-1 rounded-lg bg-blue-600/30 border border-blue-400/30 text-[11px] font-bold">6 слоёв уникализации</span>
+                <span class="px-3 py-1 rounded-lg bg-indigo-600/30 border border-indigo-400/30 text-[11px] font-bold">Микро-зум + цвет</span>
+                <span class="px-3 py-1 rounded-lg bg-emerald-600/30 border border-emerald-400/30 text-[11px] font-bold">Без водяных знаков</span>
+              </div>
+            </div>
+            <div class="overflow-hidden">
+              <div class="animate-conveyor-right gap-2">
+                <span class="px-3 py-1 rounded-lg bg-purple-600/30 border border-purple-400/30 text-[11px] font-bold">Рендер 1080×1920</span>
+                <span class="px-3 py-1 rounded-lg bg-amber-600/30 border border-amber-400/30 text-[11px] font-bold">Новые метаданные</span>
+                <span class="px-3 py-1 rounded-lg bg-sky-600/30 border border-sky-400/30 text-[11px] font-bold">Готово для Reels</span>
+                <span class="px-3 py-1 rounded-lg bg-purple-600/30 border border-purple-400/30 text-[11px] font-bold">Рендер 1080×1920</span>
+                <span class="px-3 py-1 rounded-lg bg-amber-600/30 border border-amber-400/30 text-[11px] font-bold">Новые метаданные</span>
+                <span class="px-3 py-1 rounded-lg bg-sky-600/30 border border-sky-400/30 text-[11px] font-bold">Готово для Reels</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="results-section" class="hidden bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">🎉 Готовые видео</h3>
+              <p id="results-count-label" class="text-xs text-slate-500">0 роликов</p>
+            </div>
+            <button
+              type="button"
+              id="btn-download-all"
+              class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition"
+            >
+              Скачать все
+            </button>
+          </div>
+
+          <div id="results-grid" class="grid grid-cols-2 gap-3"></div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <video id="source-video-el" playsinline webkit-playsinline muted loop crossorigin="anonymous" class="hidden"></video>
+
+  <script>
+    const ACCESS_CONFIG = {
+      buyUrl: "https://web.tribute.tg/p/MSK",
+      validKeys: [
+        "HL-PRO-2026",
+        "HL-START-VIP",
+        "HOOKLAB-MONTH-1"
+      ],
+      storageKeyPro: "hooklab_pro_unlocked_v1",
+      storageKeyDemoUsed: "hooklab_demo_generation_used_v1"
+    };
+
+    const STORAGE_KEYS = {
+      PROJECT_STATE: "hooklab_project_state_v3",
+      STYLE_PRESETS: "hooklab_style_presets_v2"
+    };
+
+    const MAX_HOOKS_PER_BATCH = 30;
+
+    function createDefaultHook(text = "") {
+      return {
+        id: "hook_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        text: text,
+        font: "Montserrat",
+        size: 44,
+        yPercent: 24,
+        textColor: "#ffffff",
+        bgColor: "#0f172a",
+        boxMode: "pill",
+        sticker: ""
+      };
+    }
+
+    let state = {
+      isPro: false,
+      demoUsed: false,
+      variants: [],
+      activeHookIdx: 0,
+      copiesPerHook: 2,
+      subtitlesEnabled: false,
+      subtitlesText: "",
+      showSafeZone: true,
+      trimStartRatio: 0,
+      trimEndRatio: 1,
+      videoDuration: 0,
+      hasVideo: false,
+      videoFileName: "",
+      generatedClips: []
+    };
+
+    function generateAppIcon() {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, "#0071e3");
+        grad.addColorStop(1, "#4f46e5");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 112);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 210px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("HL", 256, 268);
+
+        const dataUrl = c.toDataURL("image/png");
+        const appleLink = document.getElementById("apple-touch-icon-link");
+        const favLink = document.getElementById("favicon-link");
+        if (appleLink) appleLink.href = dataUrl;
+        if (favLink) favLink.href = dataUrl;
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById("toast-banner");
+      const textEl = document.getElementById("toast-text");
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 3200);
+    }
+
+    function checkAccessOnBoot() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlKey = (params.get("key") || "").trim().toUpperCase();
+        if (urlKey && ACCESS_CONFIG.validKeys.map(k => k.toUpperCase()).includes(urlKey)) {
+          localStorage.setItem(ACCESS_CONFIG.storageKeyPro, "true");
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      } catch (e) {}
+
+      state.isPro = localStorage.getItem(ACCESS_CONFIG.storageKeyPro) === "true";
+      state.demoUsed = localStorage.getItem(ACCESS_CONFIG.storageKeyDemoUsed) === "true";
+
+      updateAccessUI();
+
+      if (!state.isPro) {
+        openAccessGate(false);
+      }
+    }
+
+    function updateAccessUI() {
+      const badge = document.getElementById("btn-header-plan-badge");
+      if (!badge) return;
+      if (state.isPro) {
+        badge.className = "px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1";
+        badge.innerHTML = "<span>PRO ✓</span>";
+      } else {
+        badge.className = "px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200/80 transition flex items-center gap-1";
+        badge.innerHTML = "<span>Демо • Тариф PRO</span>";
+      }
+    }
+
+    function openAccessGate(canClose = true) {
+      const overlay = document.getElementById("access-gate-overlay");
+      const closeBtn = document.getElementById("btn-close-gate");
+      const errEl = document.getElementById("access-key-error");
+      const inputEl = document.getElementById("access-key-input");
+      if (!overlay) return;
+
+      if (errEl) errEl.classList.add("hidden");
+      if (inputEl) inputEl.value = "";
+      if (closeBtn) {
+        if (canClose) closeBtn.classList.remove("hidden");
+        else closeBtn.classList.add("hidden");
+      }
+      overlay.classList.remove("hidden");
+    }
+
+    function closeAccessGate() {
+      const overlay = document.getElementById("access-gate-overlay");
+      if (overlay) overlay.classList.add("hidden");
+    }
+
+    function tryActivateProKey() {
+      const inputEl = document.getElementById("access-key-input");
+      const errEl = document.getElementById("access-key-error");
+      if (!inputEl) return;
+
+      inputEl.blur();
+
+      const entered = inputEl.value.trim().toUpperCase();
+      const validList = ACCESS_CONFIG.validKeys.map(k => k.toUpperCase());
+
+      if (entered && validList.includes(entered)) {
+        state.isPro = true;
+        localStorage.setItem(ACCESS_CONFIG.storageKeyPro, "true");
+        if (errEl) errEl.classList.add("hidden");
+        updateAccessUI();
+        closeAccessGate();
+        renderGeneratedResults();
+        showToast("🎉 Тариф HookLab PRO успешно активирован!");
+      } else {
+        if (errEl) errEl.classList.remove("hidden");
+      }
+    }
+
+    function saveProjectState() {
+      try {
+        const payload = {
+          variants: state.variants,
+          activeHookIdx: state.activeHookIdx,
+          copiesPerHook: state.copiesPerHook,
+          subtitlesEnabled: state.subtitlesEnabled,
+          subtitlesText: state.subtitlesText,
+          showSafeZone: state.showSafeZone,
+          trimStartRatio: state.trimStartRatio,
+          trimEndRatio: state.trimEndRatio
+        };
+        localStorage.setItem(STORAGE_KEYS.PROJECT_STATE, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function restoreProjectState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PROJECT_STATE);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.variants)) {
+          state.variants = saved.variants;
+        }
+        state.activeHookIdx = Math.min(saved.activeHookIdx || 0, Math.max(0, state.variants.length - 1));
+        state.copiesPerHook = saved.copiesPerHook || 2;
+        state.subtitlesEnabled = Boolean(saved.subtitlesEnabled);
+        state.subtitlesText = saved.subtitlesText || "";
+        state.showSafeZone = saved.showSafeZone !== undefined ? Boolean(saved.showSafeZone) : true;
+        state.trimStartRatio = typeof saved.trimStartRatio === "number" ? saved.trimStartRatio : 0;
+        state.trimEndRatio = typeof saved.trimEndRatio === "number" ? saved.trimEndRatio : 1;
+        return state.variants.length > 0;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function renderHooksList() {
+      const container = document.getElementById("hooks-list-container");
+      const counter = document.getElementById("hooks-counter-badge");
+      if (!container || !counter) return;
+
+      counter.textContent = `${state.variants.length} / ${MAX_HOOKS_PER_BATCH} макс. за раз`;
+
+      if (state.variants.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white/80 border border-dashed border-blue-200 text-center text-xs text-slate-500">
+            Список хуков пока пуст. Нажмите <strong>«+ Добавить хук»</strong> или загрузите готовый список из нейросети.
+          </div>
+        `;
+        syncStyleControlsFromActiveHook();
+        return;
+      }
+
+      container.innerHTML = state.variants.map((item, idx) => {
+        const isActive = idx === state.activeHookIdx;
+        return `
+          <div
+            data-hook-idx="${idx}"
+            class="hook-row flex items-center gap-2 p-2.5 rounded-2xl border transition cursor-pointer ${
+              isActive
+                ? "bg-white border-blue-500 ring-2 ring-blue-500/15 shadow-sm"
+                : "bg-white/85 border-slate-200 hover:border-blue-300"
+            }"
+          >
+            <span class="w-6 h-6 rounded-lg ${
+              isActive ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"
+            } text-xs font-extrabold flex items-center justify-center shrink-0">
+              ${idx + 1}
+            </span>
+            <input
+              type="text"
+              data-hook-input-idx="${idx}"
+              value="${escapeHtml(item.text)}"
+              placeholder="Напишите текст хука..."
+              class="hook-text-input flex-1 min-w-0 bg-transparent text-sm font-semibold text-slate-900 outline-none"
+            />
+            ${item.sticker ? `<span class="text-base shrink-0">${item.sticker}</span>` : ""}
+            <button
+              type="button"
+              data-remove-hook-idx="${idx}"
+              title="Удалить хук"
+              class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs font-bold shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".hook-row").forEach(row => {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest("[data-remove-hook-idx]")) return;
+          const idx = Number(row.getAttribute("data-hook-idx"));
+          if (state.activeHookIdx !== idx) {
+            state.activeHookIdx = idx;
+            renderHooksList();
+            saveProjectState();
+          }
+        });
+      });
+
+      container.querySelectorAll(".hook-text-input").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+          const idx = Number(inp.getAttribute("data-hook-input-idx"));
+          if (state.variants[idx]) {
+            state.variants[idx].text = e.target.value;
+            state.activeHookIdx = idx;
+            saveProjectState();
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-remove-hook-idx]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.getAttribute("data-remove-hook-idx"));
+          state.variants.splice(idx, 1);
+          if (state.activeHookIdx >= state.variants.length) {
+            state.activeHookIdx = Math.max(0, state.variants.length - 1);
+          }
+          renderHooksList();
+          saveProjectState();
+        });
+      });
+
+      syncStyleControlsFromActiveHook();
+    }
+
+    function addEmptyHook(focusAfter = true) {
+      if (state.variants.length >= MAX_HOOKS_PER_BATCH) {
+        showToast(`Достигнут лимит: максимум ${MAX_HOOKS_PER_BATCH} хуков за один раз`);
+        return;
+      }
+      const base = state.variants[state.activeHookIdx];
+      const newHook = createDefaultHook("");
+      if (base) {
+        newHook.font = base.font;
+        newHook.size = base.size;
+        newHook.yPercent = base.yPercent;
+        newHook.textColor = base.textColor;
+        newHook.bgColor = base.bgColor;
+        newHook.boxMode = base.boxMode;
+      }
+      state.variants.push(newHook);
+      state.activeHookIdx = state.variants.length - 1;
+      renderHooksList();
+      saveProjectState();
+
+      if (focusAfter) {
+        const inputs = document.querySelectorAll(".hook-text-input");
+        const lastInput = inputs[inputs.length - 1];
+        if (lastInput) lastInput.focus();
+      }
+    }
+
+    function getActiveHook() {
+      if (!state.variants.length) return null;
+      return state.variants[state.activeHookIdx] || state.variants[0];
+    }
+
+    function syncStyleControlsFromActiveHook() {
+      const hook = getActiveHook();
+      const labelEl = document.getElementById("active-hook-style-label");
+      const fontSel = document.getElementById("style-font-select");
+      const sizeRange = document.getElementById("style-size-range");
+      const sizeVal = document.getElementById("style-size-val");
+      const yRange = document.getElementById("style-y-range");
+      const yVal = document.getElementById("style-y-val");
+      const textCol = document.getElementById("style-text-color");
+      const textHex = document.getElementById("style-text-color-hex");
+      const bgCol = document.getElementById("style-bg-color");
+      const bgHex = document.getElementById("style-bg-color-hex");
+      const boxMode = document.getElementById("style-box-mode");
+
+      if (!hook) {
+        if (labelEl) labelEl.textContent = "Добавьте хук выше, чтобы настроить его шрифт, цвет и плашку";
+        return;
+      }
+
+      if (labelEl) labelEl.textContent = `Настройка для хука №${state.activeHookIdx + 1}`;
+      if (fontSel) fontSel.value = hook.font;
+      if (sizeRange) sizeRange.value = hook.size;
+      if (sizeVal) sizeVal.textContent = `${hook.size} px`;
+      if (yRange) yRange.value = hook.yPercent;
+      if (yVal) yVal.textContent = `${Math.round(hook.yPercent)}%`;
+      if (textCol) textCol.value = hook.textColor;
+      if (textHex) textHex.textContent = hook.textColor.toUpperCase();
+      if (bgCol) bgCol.value = hook.bgColor;
+      if (bgHex) bgHex.textContent = hook.bgColor.toUpperCase();
+      if (boxMode) boxMode.value = hook.boxMode;
+
+      document.querySelectorAll(".sticker-btn").forEach(btn => {
+        const st = btn.getAttribute("data-sticker");
+        if (st === hook.sticker) {
+          btn.classList.add("ring-2", "ring-blue-600", "bg-blue-50");
+        } else {
+          btn.classList.remove("ring-2", "ring-blue-600", "bg-blue-50");
+        }
+      });
+    }
+
+    function loadStylePresets() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.STYLE_PRESETS);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveStylePresets(list) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STYLE_PRESETS, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function renderSavedPresets() {
+      const container = document.getElementById("saved-presets-list");
+      if (!container) return;
+      const presets = loadStylePresets();
+      if (!presets.length) {
+        container.innerHTML = `<span class="text-[11px] text-slate-400">Пока нет сохранённых шаблонов</span>`;
+        return;
+      }
+
+      container.innerHTML = presets.map((p, idx) => `
+        <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+          <button type="button" data-apply-preset="${idx}" class="text-slate-800 hover:text-blue-600">
+            ${escapeHtml(p.name)}
+          </button>
+          <button type="button" data-del-preset="${idx}" class="text-slate-400 hover:text-rose-600 ml-1">✕</button>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-apply-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-apply-preset"));
+          const preset = loadStylePresets()[idx];
+          const hook = getActiveHook();
+          if (!preset || !hook) {
+            showToast("Сначала добавьте хотя бы один хук");
+            return;
+          }
+          hook.font = preset.font;
+          hook.size = preset.size;
+          hook.yPercent = preset.yPercent;
+          hook.textColor = preset.textColor;
+          hook.bgColor = preset.bgColor;
+          hook.boxMode = preset.boxMode;
+          syncStyleControlsFromActiveHook();
+          saveProjectState();
+          showToast(`Применён шаблон «${preset.name}»`);
+        });
+      });
+
+      container.querySelectorAll("[data-del-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-del-preset"));
+          const list = loadStylePresets();
+          list.splice(idx, 1);
+          saveStylePresets(list);
+          renderSavedPresets();
+        });
+      });
+    }
+
+    function parseFlexibleAiJson(rawInput) {
+      let cleaned = (rawInput || "").trim();
+      if (!cleaned) return [];
+
+      cleaned = cleaned.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
+      cleaned = cleaned
+        .replace(/[«»“”]/g, '"')
+        .replace(/[‘’]/g, "'")
+        .replace(/,\s*([}\]])/g, "$1");
+
+      const firstBracket = cleaned.indexOf("[");
+      const lastBracket = cleaned.lastIndexOf("]");
+      if (firstBracket !== -1 && lastBracket > firstBracket) {
+        const candidate = cleaned.slice(firstBracket, lastBracket + 1);
+        try {
+          const parsed = JSON.parse(candidate);
+          if (Array.isArray(parsed)) {
+            return parsed
+              .map(entry => {
+                if (typeof entry === "string") return { hook: entry.trim(), subtitles: "" };
+                if (entry && typeof entry === "object") {
+                  const h = entry.hook || entry.title || entry.text || entry.заголовок || "";
+                  const s = entry.subtitles || entry.subtitle || entry.caption || "";
+                  return { hook: String(h).trim(), subtitles: String(s).trim() };
+                }
+                return null;
+              })
+              .filter(x => x && x.hook);
+          }
+        } catch (e) {}
+      }
+
+      return cleaned
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*(?:\d+[\.\)]\s*|[-•*]\s*)/, "").replace(/^["']|["'],?$/g, "").trim())
+        .filter(line => line.length > 1 && !line.startsWith("{") && !line.startsWith("}") && !line.startsWith("[") && !line.startsWith("]"))
+        .map(line => ({ hook: line, subtitles: "" }));
+    }
+
+    const videoEl = document.getElementById("source-video-el");
+
+    function formatTimeSec(sec) {
+      if (!isFinite(sec) || sec < 0) return "0.0с";
+      return sec.toFixed(1) + "с";
+    }
+
+    function updateTrimUI() {
+      const startPct = Math.max(0, Math.min(state.trimStartRatio * 100, 98));
+      const endPct = Math.max(startPct + 2, Math.min(state.trimEndRatio * 100, 100));
+
+      const dimL = document.getElementById("preview-trim-dim-left");
+      const dimR = document.getElementById("preview-trim-dim-right");
+      const activeBox = document.getElementById("preview-trim-active");
+      const hStart = document.getElementById("preview-trim-handle-start");
+      const hEnd = document.getElementById("preview-trim-handle-end");
+      const readout = document.getElementById("trim-time-readout");
+
+      if (dimL) dimL.style.width = `${startPct}%`;
+      if (dimR) dimR.style.width = `${100 - endPct}%`;
+      if (activeBox) {
+        activeBox.style.left = `${startPct}%`;
+        activeBox.style.right = `${100 - endPct}%`;
+      }
+      if (hStart) hStart.style.left = `${startPct}%`;
+      if (hEnd) hEnd.style.left = `${endPct}%`;
+
+      const dur = state.videoDuration || 0;
+      const tStart = dur * state.trimStartRatio;
+      const tEnd = dur * state.trimEndRatio;
+      if (readout) {
+        readout.textContent = `${formatTimeSec(tStart)} — ${formatTimeSec(tEnd)}`;
+      }
+    }
+
+    async function buildFilmstripThumbnails() {
+      const strip = document.getElementById("preview-trim-filmstrip");
+      if (!strip || !state.hasVideo || !videoEl.duration) return;
+
+      strip.innerHTML = "";
+      const framesCount = 8;
+      const wasPaused = videoEl.paused;
+      videoEl.pause();
+
+      for (let i = 0; i < framesCount; i++) {
+        const targetTime = (videoEl.duration * (i + 0.5)) / framesCount;
+        await new Promise(resolve => {
+          const onSeeked = () => {
+            videoEl.removeEventListener("seeked", onSeeked);
+            resolve();
+          };
+          videoEl.addEventListener("seeked", onSeeked);
+          videoEl.currentTime = targetTime;
+        });
+
+        const thumbCanvas = document.createElement("canvas");
+        thumbCanvas.width = 72;
+        thumbCanvas.height = 128;
+        const tctx = thumbCanvas.getContext("2d");
+        tctx.drawImage(videoEl, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        strip.appendChild(thumbCanvas);
+      }
+
+      videoEl.currentTime = videoEl.duration * state.trimStartRatio;
+      if (!wasPaused) videoEl.play().catch(() => {});
+    }
+
+    function initTrimHandles() {
+      const track = document.getElementById("preview-trim-track");
+      const hStart = document.getElementById("preview-trim-handle-start");
+      const hEnd = document.getElementById("preview-trim-handle-end");
+      if (!track || !hStart || !hEnd) return;
+
+      let dragging = null;
+
+      const handleMove = (clientX) => {
+        if (!dragging) return;
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+
+        if (dragging === "start") {
+          state.trimStartRatio = Math.min(ratio, state.trimEndRatio - 0.04);
+          if (state.hasVideo && videoEl.duration) {
+            videoEl.pause();
+            videoEl.currentTime = videoEl.duration * state.trimStartRatio;
+          }
+        } else if (dragging === "end") {
+          state.trimEndRatio = Math.max(ratio, state.trimStartRatio + 0.04);
+          if (state.hasVideo && videoEl.duration) {
+            videoEl.pause();
+            videoEl.currentTime = Math.max(0, videoEl.duration * state.trimEndRatio - 0.05);
+          }
+        }
+        updateTrimUI();
+        saveProjectState();
+      };
+
+      const stopDrag = () => {
+        dragging = null;
+      };
+
+      hStart.addEventListener("mousedown", (e) => { e.preventDefault(); dragging = "start"; });
+      hEnd.addEventListener("mousedown", (e) => { e.preventDefault(); dragging = "end"; });
+      window.addEventListener("mousemove", (e) => handleMove(e.clientX));
+      window.addEventListener("mouseup", stopDrag);
+
+      hStart.addEventListener("touchstart", (e) => { e.preventDefault(); dragging = "start"; }, { passive: false });
+      hEnd.addEventListener("touchstart", (e) => { e.preventDefault(); dragging = "end"; }, { passive: false });
+      window.addEventListener("touchmove", (e) => {
+        if (dragging && e.touches[0]) handleMove(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener("touchend", stopDrag);
+    }
+
+    const previewCanvas = document.getElementById("preview-canvas");
+    const previewCtx = previewCanvas ? previewCanvas.getContext("2d") : null;
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = (text || "").split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = "";
+
+      for (const word of words) {
+        const test = current ? current + " " + word : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          current = test;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+        }
+      }
+      if (current) lines.push(current);
+      return lines.length ? lines : [""];
+    }
+
+    function drawFrameComposition(ctx, width, height, hookObj, options = {}) {
+      const {
+        scaleJitter = 1,
+        offsetX = 0,
+        offsetY = 0,
+        brightness = 1,
+        contrast = 1,
+        saturate = 1,
+        showGrid = false
+      } = options;
+
+      ctx.save();
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(0, 0, width, height);
+
+      if (state.hasVideo && videoEl.readyState >= 2) {
+        ctx.save();
+        ctx.filter = `brightness(${brightness}) contrast(${contrast}) saturate(${saturate})`;
+        const vw = videoEl.videoWidth || 1080;
+        const vh = videoEl.videoHeight || 1920;
+        const baseScale = Math.max(width / vw, height / vh) * scaleJitter;
+        const dw = vw * baseScale;
+        const dh = vh * baseScale;
+        const dx = (width - dw) / 2 + offsetX;
+        const dy = (height - dh) / 2 + offsetY;
+        ctx.drawImage(videoEl, dx, dy, dw, dh);
+        ctx.restore();
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, "#1e293b");
+        grad.addColorStop(0.5, "#0f172a");
+        grad.addColorStop(1, "#1e1b4b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.font = "600 " + Math.round(width * 0.036) + "px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Загрузите видео в Шаге 1", width / 2, height * 0.52);
+      }
+
+      if (hookObj && hookObj.text && hookObj.text.trim()) {
+        const scaleFactor = width / 540;
+        const fontSize = Math.round((hookObj.size || 44) * scaleFactor);
+        const fontFamily = hookObj.font || "Montserrat";
+        ctx.font = `800 ${fontSize}px "${fontFamily}", Inter, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const maxTextWidth = width * 0.80;
+        const lines = wrapCanvasLines(ctx, hookObj.text.trim(), maxTextWidth);
+        const lineHeight = fontSize * 1.24;
+        const totalTextHeight = lines.length * lineHeight;
+        const centerY = (height * (hookObj.yPercent || 24)) / 100;
+
+        let maxLineW = 0;
+        lines.forEach(l => {
+          const w = ctx.measureText(l).width;
+          if (w > maxLineW) maxLineW = w;
+        });
+
+        const padX = 24 * scaleFactor;
+        const padY = 16 * scaleFactor;
+        const boxW = Math.min(width * 0.90, maxLineW + padX * 2);
+        const boxH = totalTextHeight + padY * 2;
+        const boxX = (width - boxW) / 2;
+        const boxY = centerY - boxH / 2;
+        const radius = 20 * scaleFactor;
+
+        if (hookObj.boxMode === "pill" || hookObj.boxMode === "glass") {
+          ctx.save();
+          ctx.globalAlpha = hookObj.boxMode === "glass" ? 0.62 : 0.92;
+          ctx.fillStyle = hookObj.bgColor || "#0f172a";
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.save();
+        if (hookObj.boxMode === "shadow") {
+          ctx.shadowColor = "rgba(0,0,0,0.85)";
+          ctx.shadowBlur = 14 * scaleFactor;
+          ctx.shadowOffsetY = 3 * scaleFactor;
+        }
+        ctx.fillStyle = hookObj.textColor || "#ffffff";
+        const firstLineY = centerY - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((line, i) => {
+          ctx.fillText(line, width / 2, firstLineY + i * lineHeight);
+        });
+        ctx.restore();
+
+        if (hookObj.sticker) {
+          ctx.font = `${Math.round(44 * scaleFactor)}px sans-serif`;
+          ctx.fillText(hookObj.sticker, width / 2, boxY - 24 * scaleFactor);
+        }
+      }
+
+      if (state.subtitlesEnabled && state.subtitlesText.trim()) {
+        const scaleFactor = width / 540;
+        const subFontSize = Math.round(24 * scaleFactor);
+        ctx.font = `700 ${subFontSize}px Inter, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const subLines = wrapCanvasLines(ctx, state.subtitlesText.trim(), width * 0.78);
+        const subLineH = subFontSize * 1.25;
+        const subCenterY = height * 0.76;
+
+        let maxSubW = 0;
+        subLines.forEach(l => {
+          const w = ctx.measureText(l).width;
+          if (w > maxSubW) maxSubW = w;
+        });
+
+        const sBoxW = maxSubW + 28 * scaleFactor;
+        const sBoxH = subLines.length * subLineH + 16 * scaleFactor;
+        ctx.fillStyle = "rgba(0,0,0,0.68)";
+        ctx.beginPath();
+        ctx.roundRect((width - sBoxW) / 2, subCenterY - sBoxH / 2, sBoxW, sBoxH, 12 * scaleFactor);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        const firstSubY = subCenterY - ((subLines.length - 1) * subLineH) / 2;
+        subLines.forEach((l, i) => {
+          ctx.fillText(l, width / 2, firstSubY + i * subLineH);
+        });
+      }
+
+      if (showGrid) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(width * 0.06, height * 0.12, width * 0.88, height * 0.68);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.fillRect(width * 0.84, height * 0.48, width * 0.12, height * 0.30);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function startPreviewLoop() {
+      if (!previewCanvas || !previewCtx) return;
+
+      const resizePreviewCanvas = () => {
+        const rect = previewCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (rect.width > 0 && rect.height > 0) {
+          previewCanvas.width = Math.round(rect.width * dpr);
+          previewCanvas.height = Math.round(rect.height * dpr);
+        }
+      };
+      resizePreviewCanvas();
+      window.addEventListener("resize", resizePreviewCanvas);
+
+      let draggingText = false;
+      const updateYFromClientY = (clientY) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        const rect = previewCanvas.getBoundingClientRect();
+        const pct = ((clientY - rect.top) / rect.height) * 100;
+        hook.yPercent = Math.max(12, Math.min(78, Math.round(pct)));
+        const yRange = document.getElementById("style-y-range");
+        const yVal = document.getElementById("style-y-val");
+        if (yRange) yRange.value = hook.yPercent;
+        if (yVal) yVal.textContent = `${hook.yPercent}%`;
+        saveProjectState();
+      };
+
+      previewCanvas.addEventListener("mousedown", (e) => {
+        if (!getActiveHook()) return;
+        draggingText = true;
+        updateYFromClientY(e.clientY);
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (draggingText) updateYFromClientY(e.clientY);
+      });
+      window.addEventListener("mouseup", () => { draggingText = false; });
+
+      previewCanvas.addEventListener("touchstart", (e) => {
+        if (!getActiveHook() || !e.touches[0]) return;
+        draggingText = true;
+        updateYFromClientY(e.touches[0].clientY);
+      }, { passive: true });
+      previewCanvas.addEventListener("touchmove", (e) => {
+        if (draggingText && e.touches[0]) {
+          e.preventDefault();
+          updateYFromClientY(e.touches[0].clientY);
+        }
+      }, { passive: false });
+      previewCanvas.addEventListener("touchend", () => { draggingText = false; });
+
+      const renderTick = () => {
+        if (state.hasVideo && !videoEl.paused && videoEl.duration) {
+          const tEnd = videoEl.duration * state.trimEndRatio;
+          const tStart = videoEl.duration * state.trimStartRatio;
+          if (videoEl.currentTime >= tEnd) {
+            videoEl.currentTime = tStart;
+          }
+        }
+        drawFrameComposition(
+          previewCtx,
+          previewCanvas.width || 540,
+          previewCanvas.height || 960,
+          getActiveHook(),
+          { showGrid: state.showSafeZone }
+        );
+        requestAnimationFrame(renderTick);
+      };
+      requestAnimationFrame(renderTick);
+    }
+
+    async function renderSingleUniqueClip(hookObj, copyIndex) {
+      const outW = 720;
+      const outH = 1280;
+      const offCanvas = document.createElement("canvas");
+      offCanvas.width = outW;
+      offCanvas.height = outH;
+      const offCtx = offCanvas.getContext("2d");
+
+      const layerParams = {
+        scaleJitter: 1.01 + ((copyIndex % 5) * 0.007),
+        offsetX: ((copyIndex % 3) - 1) * 4,
+        offsetY: (((copyIndex + 1) % 3) - 1) * 4,
+        brightness: 0.985 + ((copyIndex % 4) * 0.01),
+        contrast: 1.01 + ((copyIndex % 3) * 0.012),
+        saturate: 1.01 + ((copyIndex % 4) * 0.015),
+        showGrid: false
+      };
+
+      const startSec = (videoEl.duration || 3) * state.trimStartRatio;
+      const endSec = (videoEl.duration || 3) * state.trimEndRatio;
+      const clipDurationMs = Math.max(1200, Math.min(15000, (endSec - startSec) * 1000));
+
+      videoEl.currentTime = startSec;
+      await new Promise(r => setTimeout(r, 90));
+
+      const stream = offCanvas.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+
+      const recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 5_000_000
+      });
+
+      const chunks = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      const recordingDone = new Promise(resolve => {
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          resolve({ url, blob });
+        };
+      });
+
+      videoEl.play().catch(() => {});
+      recorder.start();
+
+      const startedAt = performance.now();
+      await new Promise(resolve => {
+        const step = () => {
+          const elapsed = performance.now() - startedAt;
+          drawFrameComposition(offCtx, outW, outH, hookObj, layerParams);
+
+          offCtx.fillStyle = `rgba(${(copyIndex * 37) % 255}, ${(copyIndex * 73) % 255}, 128, 0.012)`;
+          offCtx.fillRect((elapsed % 50), (copyIndex * 19) % 50, 2, 2);
+
+          if (elapsed >= clipDurationMs || videoEl.currentTime >= endSec) {
+            recorder.stop();
+            videoEl.pause();
+            resolve();
+          } else {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      });
+
+      return recordingDone;
+    }
+
+    async function runBatchGeneration() {
+      if (!state.hasVideo) {
+        showToast("Сначала загрузите исходное видео в Шаге 1");
+        return;
+      }
+
+      const activeHooks = state.variants.filter(v => v.text && v.text.trim().length > 0);
+      if (activeHooks.length === 0) {
+        showToast("Добавьте хотя бы один хук в Шаге 2");
+        return;
+      }
+
+      if (!state.isPro) {
+        if (state.demoUsed) {
+          openAccessGate(true);
+          showToast("Бесплатная пробная генерация использована. Активируйте тариф PRO");
+          return;
+        }
+      }
+
+      const progressCard = document.getElementById("render-progress-card");
+      const progressBar = document.getElementById("render-progress-bar");
+      const progressPct = document.getElementById("render-progress-pct");
+      const progressStatus = document.getElementById("render-progress-status");
+      const renderBtn = document.getElementById("btn-start-render");
+
+      if (renderBtn) renderBtn.disabled = true;
+      if (progressCard) progressCard.classList.remove("hidden");
+
+      state.generatedClips.forEach(c => {
+        if (c.url) URL.revokeObjectURL(c.url);
+      });
+      state.generatedClips = [];
+
+      const copies = state.isPro ? state.copiesPerHook : Math.min(state.copiesPerHook, 2);
+      const totalTasks = activeHooks.length * copies;
+      let completed = 0;
+
+      for (let hIdx = 0; hIdx < activeHooks.length; hIdx++) {
+        const hookObj = activeHooks[hIdx];
+        for (let cIdx = 0; cIdx < copies; cIdx++) {
+          if (progressStatus) {
+            progressStatus.textContent = `Хук ${hIdx + 1}/${activeHooks.length} • Уникальная копия ${cIdx + 1}/${copies}`;
+          }
+          const { url } = await renderSingleUniqueClip(hookObj, cIdx + 1);
+          state.generatedClips.push({
+            id: `clip_${hIdx}_${cIdx}`,
+            hookTitle: hookObj.text.trim(),
+            copyNumber: cIdx + 1,
+            url
+          });
+
+          completed++;
+          const pct = Math.round((completed / totalTasks) * 100);
+          if (progressBar) progressBar.style.width = `${pct}%`;
+          if (progressPct) progressPct.textContent = `${pct}%`;
+        }
+      }
+
+      if (!state.isPro) {
+        state.demoUsed = true;
+        localStorage.setItem(ACCESS_CONFIG.storageKeyDemoUsed, "true");
+      }
+
+      if (progressCard) progressCard.classList.add("hidden");
+      if (renderBtn) renderBtn.disabled = false;
+
+      renderGeneratedResults();
+      showToast(`🎉 Сгенерировано роликов: ${state.generatedClips.length}`);
+    }
+
+    function renderGeneratedResults() {
+      const section = document.getElementById("results-section");
+      const grid = document.getElementById("results-grid");
+      const label = document.getElementById("results-count-label");
+      const dlAllBtn = document.getElementById("btn-download-all");
+
+      if (!section || !grid) return;
+
+      if (!state.generatedClips.length) {
+        section.classList.add("hidden");
+        return;
+      }
+
+      section.classList.remove("hidden");
+      if (label) label.textContent = `${state.generatedClips.length} уникальных роликов готово`;
+
+      if (dlAllBtn) {
+        dlAllBtn.textContent = state.isPro ? "Скачать все" : "🔒 Тариф PRO";
+      }
+
+      grid.innerHTML = state.generatedClips.map((clip, idx) => `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
+          <div class="aspect-[9/16] bg-black relative">
+            <video src="${clip.url}" playsinline muted loop controls class="w-full h-full object-cover"></video>
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-bold">
+              #${idx + 1} • Копия ${clip.copyNumber}
+            </span>
+          </div>
+          <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+            <p class="text-[11px] font-bold text-slate-800 line-clamp-2">${escapeHtml(clip.hookTitle)}</p>
+            ${
+              state.isPro
+                ? `<button type="button" data-download-clip="${idx}" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                     ⬇ Скачать видео
+                   </button>`
+                : `<button type="button" data-locked-pro-btn="true" class="w-full py-2 px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-extrabold leading-tight transition">
+                     🔒 Чтобы скачать видео, нужно купить тариф PRO
+                   </button>`
+            }
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll("[data-download-clip]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-download-clip"));
+          const clip = state.generatedClips[idx];
+          if (!clip) return;
+          triggerFileDownload(clip.url, `HookLab_Reels_${idx + 1}.webm`);
+        });
+      });
+
+      grid.querySelectorAll("[data-locked-pro-btn]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openAccessGate(true);
+        });
+      });
+    }
+
+    function triggerFileDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function initEventListeners() {
+      const btnActivate = document.getElementById("btn-activate-key");
+      const inputKey = document.getElementById("access-key-input");
+      const btnTryDemo = document.getElementById("btn-try-free-demo");
+      const btnCloseGate = document.getElementById("btn-close-gate");
+      const btnHeaderPlan = document.getElementById("btn-header-plan-badge");
+
+      if (btnActivate) btnActivate.addEventListener("click", tryActivateProKey);
+      if (inputKey) {
+        inputKey.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            tryActivateProKey();
+          }
+        });
+      }
+      if (btnTryDemo) {
+        btnTryDemo.addEventListener("click", () => {
+          closeAccessGate();
+          showToast("Включён пробный режим: доступна 1 тестовая генерация");
+        });
+      }
+      if (btnCloseGate) btnCloseGate.addEventListener("click", closeAccessGate);
+      if (btnHeaderPlan) {
+        btnHeaderPlan.addEventListener("click", () => {
+          if (!state.isPro) openAccessGate(true);
+          else showToast("У вас активен безлимитный тариф HookLab PRO ✓");
+        });
+      }
+
+      const btnReset = document.getElementById("btn-reset-project");
+      if (btnReset) {
+        btnReset.addEventListener("click", () => {
+          state.variants = [];
+          state.activeHookIdx = 0;
+          state.subtitlesEnabled = false;
+          state.subtitlesText = "";
+          state.trimStartRatio = 0;
+          state.trimEndRatio = 1;
+          state.generatedClips = [];
+
+          const subCheck = document.getElementById("toggle-subtitles");
+          const subInput = document.getElementById("subtitle-text-input");
+          if (subCheck) subCheck.checked = false;
+          if (subInput) subInput.value = "";
+
+          localStorage.removeItem(STORAGE_KEYS.PROJECT_STATE);
+          renderHooksList();
+          updateTrimUI();
+          renderGeneratedResults();
+          showToast("Проект очищен");
+        });
+      }
+
+      const fileInput = document.getElementById("video-file-input");
+      if (fileInput) {
+        fileInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const objectUrl = URL.createObjectURL(file);
+          videoEl.src = objectUrl;
+          videoEl.onloadedmetadata = () => {
+            state.hasVideo = true;
+            state.videoFileName = file.name;
+            state.videoDuration = videoEl.duration || 0;
+            state.trimStartRatio = 0;
+            state.trimEndRatio = 1;
+
+            const titleEl = document.getElementById("video-file-title");
+            const subEl = document.getElementById("video-file-subtitle");
+            const durBadge = document.getElementById("video-duration-badge");
+            if (titleEl) titleEl.textContent = file.name;
+            if (subEl) subEl.textContent = "Видео загружено • Нажмите, чтобы заменить файл";
+            if (durBadge) {
+              durBadge.textContent = formatTimeSec(state.videoDuration);
+              durBadge.classList.remove("hidden");
+            }
+
+            updateTrimUI();
+            buildFilmstripThumbnails();
+            videoEl.play().catch(() => {});
+            showToast("Видео загружено в студию");
+          };
+        });
+      }
+
+      document.getElementById("btn-add-hook")?.addEventListener("click", () => addEmptyHook(true));
+
+      const aiModal = document.getElementById("ai-import-modal");
+      document.getElementById("btn-open-ai-modal")?.addEventListener("click", () => aiModal?.classList.remove("hidden"));
+      document.getElementById("btn-close-ai-modal")?.addEventListener("click", () => aiModal?.classList.add("hidden"));
+      document.getElementById("btn-cancel-ai-modal")?.addEventListener("click", () => aiModal?.classList.add("hidden"));
+
+      document.getElementById("btn-copy-ai-prompt")?.addEventListener("click", () => {
+        const promptText = document.getElementById("ai-prompt-text")?.textContent || "";
+        const temp = document.createElement("textarea");
+        temp.value = promptText;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        showToast("Промпт скопирован! Вставьте его в ChatGPT");
+      });
+
+      document.getElementById("btn-parse-ai-json")?.addEventListener("click", () => {
+        const raw = document.getElementById("ai-json-textarea")?.value || "";
+        const parsed = parseFlexibleAiJson(raw);
+        if (!parsed.length) {
+          showToast("Не удалось распознать хуки. Проверьте текст");
+          return;
+        }
+        const limited = parsed.slice(0, MAX_HOOKS_PER_BATCH);
+        state.variants = limited.map(item => createDefaultHook(item.hook));
+        state.activeHookIdx = 0;
+
+        if (limited[0].subtitles) {
+          state.subtitlesEnabled = true;
+          state.subtitlesText = limited[0].subtitles;
+          const subCheck = document.getElementById("toggle-subtitles");
+          const subInput = document.getElementById("subtitle-text-input");
+          if (subCheck) subCheck.checked = true;
+          if (subInput) subInput.value = limited[0].subtitles;
+        }
+
+        renderHooksList();
+        saveProjectState();
+        aiModal?.classList.add("hidden");
+        showToast(`Импортировано хуков: ${limited.length}`);
+      });
+
+      const bulkModal = document.getElementById("bulk-paste-modal");
+      document.getElementById("btn-open-bulk-modal")?.addEventListener("click", () => bulkModal?.classList.remove("hidden"));
+      document.getElementById("btn-close-bulk-modal")?.addEventListener("click", () => bulkModal?.classList.add("hidden"));
+      document.getElementById("btn-cancel-bulk-modal")?.addEventListener("click", () => bulkModal?.classList.add("hidden"));
+
+      document.getElementById("btn-apply-bulk-replace")?.addEventListener("click", () => {
+        const raw = document.getElementById("bulk-hooks-textarea")?.value || "";
+        const lines = raw
+          .split(/\r?\n/)
+          .map(l => l.replace(/^\s*(?:\d+[\.\)]\s*|[-•*]\s*)/, "").trim())
+          .filter(Boolean);
+
+        if (!lines.length) {
+          showToast("Введите хотя бы одну строку");
+          return;
+        }
+
+        const remainingSlots = MAX_HOOKS_PER_BATCH - state.variants.length;
+        if (remainingSlots <= 0) {
+          showToast(`Достигнут лимит ${MAX_HOOKS_PER_BATCH} хуков за раз`);
+          return;
+        }
+
+        const toAdd = lines.slice(0, remainingSlots).map(text => createDefaultHook(text));
+        state.variants = state.variants.concat(toAdd);
+        state.activeHookIdx = Math.max(0, state.variants.length - toAdd.length);
+        renderHooksList();
+        saveProjectState();
+        bulkModal?.classList.add("hidden");
+        showToast(`Добавлено хуков: ${toAdd.length}`);
+      });
+
+      document.getElementById("style-font-select")?.addEventListener("change", (e) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.font = e.target.value;
+        saveProjectState();
+      });
+
+      document.getElementById("style-size-range")?.addEventListener("input", (e) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.size = Number(e.target.value);
+        document.getElementById("style-size-val").textContent = `${hook.size} px`;
+        saveProjectState();
+      });
+
+      document.getElementById("style-y-range")?.addEventListener("input", (e) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.yPercent = Number(e.target.value);
+        document.getElementById("style-y-val").textContent = `${hook.yPercent}%`;
+        saveProjectState();
+      });
+
+      document.getElementById("style-text-color")?.addEventListener("input", (e) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.textColor = e.target.value;
+        document.getElementById("style-text-color-hex").textContent = hook.textColor.toUpperCase();
+        saveProjectState();
+      });
+
+      document.getElementById("style-bg-color")?.addEventListener("input", (e) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.bgColor = e.target.value;
+        document.getElementById("style-bg-color-hex").textContent = hook.bgColor.toUpperCase();
+        saveProjectState();
+      });
+
+      document.getElementById("style-box-mode")?.addEventListener("change", (e) => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.boxMode = e.target.value;
+        saveProjectState();
+      });
+
+      document.getElementById("btn-apply-style-all")?.addEventListener("click", () => {
+        const src = getActiveHook();
+        if (!src || state.variants.length < 2) {
+          showToast("Добавьте минимум 2 хука, чтобы скопировать стиль");
+          return;
+        }
+        state.variants.forEach(v => {
+          v.font = src.font;
+          v.size = src.size;
+          v.yPercent = src.yPercent;
+          v.textColor = src.textColor;
+          v.bgColor = src.bgColor;
+          v.boxMode = src.boxMode;
+        });
+        saveProjectState();
+        showToast("Стиль применён ко всем хукам!");
+      });
+
+      document.querySelectorAll(".sticker-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const hook = getActiveHook();
+          if (!hook) {
+            showToast("Сначала добавьте хук");
+            return;
+          }
+          hook.sticker = btn.getAttribute("data-sticker") || "";
+          renderHooksList();
+          saveProjectState();
+        });
+      });
+
+      document.getElementById("btn-clear-sticker")?.addEventListener("click", () => {
+        const hook = getActiveHook();
+        if (!hook) return;
+        hook.sticker = "";
+        renderHooksList();
+        saveProjectState();
+      });
+
+      document.getElementById("toggle-subtitles")?.addEventListener("change", (e) => {
+        state.subtitlesEnabled = e.target.checked;
+        saveProjectState();
+      });
+      document.getElementById("subtitle-text-input")?.addEventListener("input", (e) => {
+        state.subtitlesText = e.target.value;
+        if (state.subtitlesText.trim() && !state.subtitlesEnabled) {
+          state.subtitlesEnabled = true;
+          const cb = document.getElementById("toggle-subtitles");
+          if (cb) cb.checked = true;
+        }
+        saveProjectState();
+      });
+
+      document.getElementById("btn-save-style-preset")?.addEventListener("click", () => {
+        const hook = getActiveHook();
+        if (!hook) {
+          showToast("Сначала добавьте и настройте хук");
+          return;
+        }
+        const presets = loadStylePresets();
+        const presetName = `${hook.font} #${presets.length + 1}`;
+        presets.push({
+          name: presetName,
+          font: hook.font,
+          size: hook.size,
+          yPercent: hook.yPercent,
+          textColor: hook.textColor,
+          bgColor: hook.bgColor,
+          boxMode: hook.boxMode
+        });
+        saveStylePresets(presets);
+        renderSavedPresets();
+        showToast(`Шаблон «${presetName}» сохранён`);
+      });
+
+      document.getElementById("copies-per-hook-range")?.addEventListener("input", (e) => {
+        state.copiesPerHook = Number(e.target.value);
+        document.getElementById("copies-per-hook-val").textContent = `${state.copiesPerHook} копий`;
+        saveProjectState();
+      });
+
+      document.getElementById("toggle-safe-zone")?.addEventListener("change", (e) => {
+        state.showSafeZone = e.target.checked;
+        saveProjectState();
+      });
+
+      document.getElementById("btn-toggle-preview-play")?.addEventListener("click", () => {
+        if (!state.hasVideo) return;
+        const btn = document.getElementById("btn-toggle-preview-play");
+        if (videoEl.paused) {
+          videoEl.play().catch(() => {});
+          if (btn) btn.textContent = "❚❚";
+        } else {
+          videoEl.pause();
+          if (btn) btn.textContent = "▶";
+        }
+      });
+
+      document.getElementById("btn-start-render")?.addEventListener("click", runBatchGeneration);
+
+      document.getElementById("btn-download-all")?.addEventListener("click", () => {
+        if (!state.isPro) {
+          openAccessGate(true);
+          return;
+        }
+        state.generatedClips.forEach((clip, idx) => {
+          setTimeout(() => {
+            triggerFileDownload(clip.url, `HookLab_Reels_${idx + 1}.webm`);
+          }, idx * 250);
+        });
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveProjectState();
+      });
+      window.addEventListener("pagehide", saveProjectState);
+    }
+
+    window.onload = function () {
+      generateAppIcon();
+      checkAccessOnBoot();
+
+      const restored = restoreProjectState();
+      const copiesRange = document.getElementById("copies-per-hook-range");
+      const copiesVal = document.getElementById("copies-per-hook-val");
+      if (copiesRange) copiesRange.value = state.copiesPerHook;
+      if (copiesVal) copiesVal.textContent = `${state.copiesPerHook} копий`;
+
+      const subCheck = document.getElementById("toggle-subtitles");
+      const subInput = document.getElementById("subtitle-text-input");
+      if (subCheck) subCheck.checked = state.subtitlesEnabled;
+      if (subInput) subInput.value = state.subtitlesText;
+
+      renderHooksList();
+      renderSavedPresets();
+      updateTrimUI();
+      initTrimHandles();
+      initEventListeners();
+      startPreviewLoop();
+
+      if (restored) {
+        showToast("Восстановлен ваш последний проект");
+      }
+    };
+  </script>
+</body>
+</html>
